@@ -6,140 +6,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CoinNova Wallet</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#101827;
-  color:white;
-  padding:22px;
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  padding: 20px;
 }
-.container{max-width:430px;margin:auto}
-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin:15px 0 35px;
+h1 { color: #42d9c8; }
+.card {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 15px;
+  margin: 15px 0;
 }
-.logo{font-size:27px;font-weight:bold;color:#64e5c0}
-.tag{color:#9ba9bb;font-size:13px}
-.card{
-  background:#1e2b40;
-  border-radius:18px;
-  padding:22px;
-  margin-bottom:18px;
+select {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
 }
-.balance{font-size:34px;font-weight:bold;margin:12px 0}
-button{
-  border:0;
-  border-radius:12px;
-  padding:14px;
-  font-size:15px;
-  font-weight:bold;
-  cursor:pointer;
-  background:#64e5c0;
-  color:#10251f;
-}
-.actions{display:flex;gap:12px}
-.actions button{flex:1}
-.secondary{
-  background:#34445d;
-  color:white;
-}
-.small{font-size:13px;color:#aab7c8}
-.address{
-  background:#101827;
-  padding:13px;
-  border-radius:10px;
-  overflow-wrap:anywhere;
-  margin:12px 0;
-}
-#dashboard{display:none}
-footer{
-  text-align:center;
-  color:#8190a5;
-  font-size:12px;
-  margin-top:30px;
+button {
+  background: #42d9c8;
+  border: none;
+  padding: 14px;
+  border-radius: 8px;
+  width: 100%;
+  font-weight: bold;
 }
 </style>
 </head>
 <body>
-<div class="container">
 
-<header>
-  <div>
-    <div class="logo">✦ CoinNova</div>
-    <div class="tag">Friends Edition Wallet</div>
-  </div>
-  <div>🌐 Demo</div>
-</header>
+<h1>CoinNova Wallet</h1>
+<p>Friends Edition - Multi Chain Wallet</p>
 
-<div id="welcome" class="card">
-  <h2>Welcome to CoinNova</h2>
-  <p class="small">
-    Your first step into the world of digital wallets.
-  </p>
-  <p class="small">
-    This is a demonstration wallet. No real cryptocurrency
-    or private keys are created.
-  </p>
-  <button onclick="createWallet()">Create Demo Wallet</button>
+<div class="card">
+<h2>My Wallet</h2>
+<h3>Balance: 0.00</h3>
+<p>Testnet Mode</p>
 </div>
 
-<div id="dashboard">
-  <div class="card">
-    <div class="small">Demo Wallet Balance</div>
-    <div class="balance">0.00 CNV</div>
-    <div class="small">Demonstration balance only</div>
-  </div>
-
-  <div class="actions">
-    <button onclick="receive()">Receive</button>
-    <button class="secondary" onclick="alert('Sending is disabled in demo mode.')">Send</button>
-  </div>
-
-  <div class="card" style="margin-top:18px">
-    <h3>My Demo Wallet</h3>
-    <div class="small">Demo ID</div>
-    <div class="address" id="walletID"></div>
-    <button class="secondary" onclick="copyID()">Copy Demo ID</button>
-  </div>
-
-  <div class="card">
-    <h3>Security</h3>
-    <p class="small">
-      This prototype does not store recovery phrases,
-      private keys or real funds.
-    </p>
-  </div>
+<div class="card">
+<h3>Select Network</h3>
+<select id="network">
+<option>Bitcoin Testnet</option>
+<option>USDT - TRON Nile</option>
+<option>USDT - Ethereum Sepolia</option>
+<option>USDT - BNB Testnet</option>
+</select>
 </div>
 
-<footer>
-  CoinNova Friends Edition · Demo Version
-</footer>
-
+<div class="card">
+<h3>Wallet Actions</h3>
+<button>Create Wallet</button>
+<br><br>
+<button>Receive Crypto</button>
+<br><br>
+<button>Send Crypto</button>
 </div>
 
-<script>
-function createWallet(){
-  const id = "CNV-DEMO-" +
-    Math.random().toString(36).substring(2,10).toUpperCase();
+<p style="text-align:center;color:#8995a8">
+CoinNova © 2026
+</p>
 
-  document.getElementById("walletID").textContent=id;
-  document.getElementById("welcome").style.display="none";
-  document.getElementById("dashboard").style.display="block";
-}
-
-function receive(){
-  alert("This is a demo wallet. Real deposits are not supported.");
-}
-
-function copyID(){
-  const id=document.getElementById("walletID").textContent;
-  navigator.clipboard.writeText(id)
-    .then(()=>alert("Demo ID copied!"))
-    .catch(()=>alert("Please copy the Demo ID manually."));
-}
-</script>
 </body>
 </html>
