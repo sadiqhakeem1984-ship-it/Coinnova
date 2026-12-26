@@ -1,0 +1,12 @@
+{
+  "name": "coinnova-wallet-prototype",
+  "version": "0.2.0",
+  "private": true,
+  "description": "CoinNova non-custodial wallet prototype and referral backend scaffold",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
