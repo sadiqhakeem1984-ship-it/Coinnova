@@ -6,6 +6,13 @@ window.CoinNova = {
 
   networks: {
     bitcoin: {
+      ethereumSepolia: {
+    name: "Ethereum Sepolia Testnet",
+    symbol: "ETH",
+    network: "SEPOLIA",
+    chainId: 11155111,
+    realTransactions: false
+},
       name: "Bitcoin Signet",
       symbol: "BTC",
       network: "signet"
