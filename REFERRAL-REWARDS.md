@@ -8,7 +8,7 @@ The intended reward is **USD $1 for each eligible, unique referral**. This is a 
 - The referral must be attributed to exactly one valid referral code.
 - Self-referrals, duplicate identities, automated/bot registrations, sanctioned or otherwise ineligible users, and abuse patterns are excluded.
 - One reward maximum per referred user; retries and repeated webhook deliveries must never create duplicate rewards.
-- The referred user's qualifying action and any waiting/hold period must be clearly disclosed before the inviter shares the code.
+- The referred user's qualifying action is completion of registration, account verification, and their first confirmed deposit. The deposit threshold, accepted assets/networks, any waiting/hold period, and eligible jurisdictions must be clearly disclosed before the inviter shares the code. A deposit alone never guarantees approval if fraud/compliance checks fail.
 - Do not require a crypto deposit merely to unlock a marketing reward unless the business/legal review explicitly approves and clearly discloses that condition.
 
 ## Ledger and payout design
@@ -36,7 +36,7 @@ The intended reward is **USD $1 for each eligible, unique referral**. This is a 
 - POST /api/admin/referrals/{id}/decision — privileged review with audit record.
 
 ## Launch gates
-1. Confirm final eligibility trigger, hold period, eligible countries and payout method.
+1. Eligibility trigger selected: new user completes registration, account verification, and first confirmed deposit. Still confirm the minimum deposit threshold, hold period, eligible countries and payout method.
 2. Select and configure a backend, database, authentication and regulated payout provider.
 3. Complete legal, tax, privacy and fraud review for each launch jurisdiction.
 4. Implement and test ledger, webhook security, reconciliation and abuse controls.
