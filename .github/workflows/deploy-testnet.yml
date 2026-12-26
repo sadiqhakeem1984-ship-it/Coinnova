@@ -1,0 +1,53 @@
+name: Deploy CoinNova testnet preview
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check wallet JavaScript syntax
+        run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs
+      - name: Check referral service syntax
+        run: node --check server/referrals/service.js
+      - name: Run referral policy tests
+        run: npm test
+      - name: Check wallet page safety labels
+        run: python3 scripts/smoke-check.py
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static wallet
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy testnet preview
+        id: deployment
+        uses: actions/deploy-pages@v4
