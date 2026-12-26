@@ -1,21 +1,36 @@
-# CoinNova Friends Edition — Wallet prototype
+# CoinNova multi-chain implementation plan
 
-## Implemented
-- Browser-based, non-custodial EVM testnet prototype.
-- Create wallet and show a 12-word recovery phrase during setup.
-- Import a valid recovery phrase.
-- Encrypt wallet JSON locally with a password using ethers.js keystore encryption.
-- Store only encrypted JSON in browser localStorage; password is not persisted.
-- Unlock and lock wallet.
-- Display public address and native balance on Ethereum Sepolia and BNB Smart Chain Testnet.
-- Send native testnet coin after explicit confirmation.
+## Requested asset/network coverage
 
-## Limitations
-- Prototype only; not independently audited.
-- Bitcoin Signet, Tron Nile, USDT token transfers, transaction history indexing, biometric unlock, hardware-backed key storage and mainnet support are not implemented.
-- Browser localStorage is not hardware-backed secure storage. An attacker controlling the unlocked browser session or browser profile may compromise the wallet.
-- ethers.js is loaded from a pinned CDN URL. Production should vendor and integrity-pin dependencies.
-- Do not use real funds or a recovery phrase protecting valuable assets.
+- BTC on Bitcoin (SegWit receive, UTXO balance, fee estimation, coin selection and signed broadcast).
+- ETH on Ethereum (native balance and signed transfers).
+- USDT-ERC20 on Ethereum (verified contract, token balance and signed transfer).
+- TRX on Tron (native balance and signed transfers).
+- USDT-TRC20 on Tron (verified TRC-20 contract, token balance and signed transfer).
+- USDT-BEP20 on BNB Smart Chain (verified BEP-20 contract, token balance and signed transfer).
 
-## Before production
-Independent security review, threat model, hardware-backed key storage, verified token contracts, transaction simulation and fee estimation, chain/address confirmation, dependency pinning, CSP, reproducible builds, secure updates, and recovery testing are required.
+## Current implementation status
+
+The current application is an EVM testnet prototype only:
+- Wallet creation/import and local password-encrypted keystore.
+- Ethereum Sepolia native ETH balance and transfer.
+- BNB Smart Chain Testnet native tBNB balance and transfer.
+
+BTC, Tron/TRX and USDT token balances/transfers are **not implemented**. The interface must not label these as supported until their chain-specific account derivation, balance retrieval, fee estimation and transaction signing have been tested end-to-end.
+
+## Safe delivery sequence
+
+1. Establish chain-specific derivation and testnet receive addresses from a recovery phrase.
+2. Add read-only balances and transaction history using documented providers, with source/error visibility.
+3. Add testnet-only send flows with fee preview, chain/recipient/amount confirmation, local signing and broadcast.
+4. Verify the official token contract independently for each network before enabling USDT.
+5. Add independent security review, threat model, secure key storage, dependency pinning, CSP, recovery testing and transaction simulation before any mainnet support.
+
+## Security requirements
+
+- Never transmit recovery phrases or private keys to RPCs, explorers, analytics, or a backend.
+- Never infer token contracts from a ticker or token name.
+- Never show a testnet token as real USDT.
+- The existing localStorage keystore is not hardware-backed secure storage.
+- Do not use real funds or a valuable recovery phrase in this prototype.
+- Mainnet sending remains disabled until a production key-storage design and independent security review are complete.
