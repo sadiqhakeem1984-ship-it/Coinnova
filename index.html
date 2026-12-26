@@ -1,72 +1,67 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CoinNova Wallet</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>CoinNova Wallet</title>
 <style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial;
-  padding: 20px;
-}
-h1 { color: #42d9c8; }
-.card {
-  background: #1e293b;
-  padding: 20px;
-  border-radius: 15px;
-  margin: 15px 0;
-}
-select {
-  width: 100%;
-  padding: 12px;
-  border-radius: 8px;
-}
-button {
-  background: #42d9c8;
-  border: none;
-  padding: 14px;
-  border-radius: 8px;
-  width: 100%;
-  font-weight: bold;
-}
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#0b1220;color:#eef5ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#17334a 0,#0b1220 42%);min-height:100vh;padding:24px 14px}
+main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{font-size:25px;font-weight:800;letter-spacing:.3px;color:#55e0cf}.tag{font-size:12px;color:#a7b7c9;border:1px solid #33465d;padding:6px 10px;border-radius:20px}
+.card{background:#152235;border:1px solid #293b52;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0003}
+h1,h2,h3,p{margin-top:0}h1{font-size:24px;margin-bottom:8px}h2{font-size:18px}p,.muted{color:#aab9cb;line-height:1.5}
+label{display:block;font-size:13px;color:#bdcad9;margin:12px 0 6px}input,select,textarea{width:100%;background:#0d1828;color:#f3f7fc;border:1px solid #3a506b;border-radius:10px;padding:13px;font:inherit;outline:none}
+button{border:0;border-radius:11px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;background:#55e0cf;color:#08201f}
+button.secondary{background:#253950;color:#e8f0fa;border:1px solid #405670}button.danger{background:#713b49;color:white}
+button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:130px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#0d1929;padding:14px;border-radius:12px}.stat small{color:#9eafc2}.stat strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere}
+.hidden{display:none!important}.notice{background:#392e19;border:1px solid #79602a;color:#ffdfa0;padding:12px;border-radius:11px;font-size:13px;line-height:1.5}
+.good{color:#69e6b3}.bad{color:#ff9eaa}.phrase{font-size:17px;line-height:1.9;letter-spacing:.3px;overflow-wrap:anywhere;background:#0b1727;padding:14px;border-radius:10px}
+#status{min-height:22px;font-size:13px;margin-top:12px;color:#9debdc}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.small{font-size:12px}
+@media(max-width:520px){body{padding:16px 10px}.grid{grid-template-columns:1fr}.card{padding:16px}.top{align-items:flex-start}}
+
+/* CoinNova gold-market visual identity */
+.gold-stage{position:relative;overflow:hidden;background:linear-gradient(135deg,#33230d,#171e2a 58%,#0d1726);border:1px solid #9b762d}
+.gold-stage:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #d8ad4c55;border-radius:50%;right:-60px;top:-75px;box-shadow:0 0 0 18px #d8ad4c0d,0 0 0 38px #d8ad4c0a}
+.gold-title{color:#f2cc70;font-weight:850;letter-spacing:.4px}.market-art{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;position:relative;z-index:1}
+.art-tile{min-height:126px;border:1px solid #725a2d;background:linear-gradient(145deg,#4a3517,#171e2a);border-radius:15px;padding:13px;display:flex;flex-direction:column;justify-content:space-between}
+.art-tile svg{width:100%;height:76px}.art-label{font-size:12px;color:#f3d58f;font-weight:750;letter-spacing:1px}
+.candle-panel{background:#0a1422;border:1px solid #34465a;border-radius:14px;padding:14px;margin-top:14px}.candle-panel svg{width:100%;height:auto;display:block}.candle-legend{display:flex;gap:14px;flex-wrap:wrap;color:#9fb0c4;font-size:11px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gold-chip{color:#f4d27f;border:1px solid #8a6b2f;background:#392b16;border-radius:30px;padding:5px 9px;font-size:11px}
+@media(max-width:520px){.market-art{grid-template-columns:1fr 1fr}.art-tile{min-height:112px;padding:10px}}
 </style>
 </head>
-<body>
-
-<h1>CoinNova Wallet</h1>
-<p>Friends Edition - Multi Chain Wallet</p>
-
-<div class="card">
-<h2>My Wallet</h2>
-<h3>Balance: 0.00</h3>
-<p>Testnet Mode</p>
+<body><main>
+<header class="top"><div class="brand">◈ CoinNova</div><div class="tag">FRIENDS EDITION · TESTNET</div></header>
+<section class="card">
+<h1>Your crypto, your keys.</h1><p class="muted">A non-custodial wallet prototype. Your encrypted wallet stays in this browser on this device.</p>
+<div class="notice">TESTNET ONLY. Do not deposit real funds or use a valuable recovery phrase. This prototype has not undergone an independent security audit.</div>
+</section>
+<section id="setup" class="card">
+<h2>Get started</h2><p class="muted">Create a new wallet or restore one with its recovery phrase.</p>
+<div class="actions"><button id="showCreate">Create Wallet</button><button id="showImport" class="secondary">Import Wallet</button></div>
+<div id="createPanel" class="hidden">
+<label for="newPassword">Create a strong password (minimum 10 characters)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="10">
+<div class="actions"><button id="generate">Generate recovery phrase</button></div>
+<div id="phrasePanel" class="hidden"><p class="notice">Write these 12 words down offline, in the correct order. Anyone with them can control this wallet. Never share them.</p><div id="phrase" class="phrase"></div><label><input id="savedPhrase" type="checkbox" style="width:auto;margin-right:8px">I have safely written down my recovery phrase.</label><button id="finishCreate" disabled>Encrypt & save wallet</button></div>
 </div>
-
-<div class="card">
-<h3>Select Network</h3>
-<select id="network">
-<option>Bitcoin Testnet</option>
-<option>USDT - TRON Nile</option>
-<option>USDT - Ethereum Sepolia</option>
-<option>USDT - BNB Testnet</option>
-</select>
+<div id="importPanel" class="hidden">
+<label for="importPhrase">12-word recovery phrase</label><textarea id="importPhrase" rows="3" placeholder="word1 word2 ... word12" autocomplete="off"></textarea>
+<label for="importPassword">Create a new wallet password</label><input id="importPassword" type="password" autocomplete="new-password">
+<button id="doImport">Import & encrypt wallet</button>
 </div>
-
+<div id="unlockPanel" class="hidden"><label for="unlockPassword">Wallet password</label><input id="unlockPassword" type="password" autocomplete="current-password"><button id="unlock">Unlock wallet</button><div class="actions"><button id="forget" class="danger">Remove wallet from this browser</button></div></div>
+<div id="status" role="status"></div>
+</section>
+<section id="wallet" class="hidden">
 <div class="card">
-<h3>Wallet Actions</h3>
-<button>Create Wallet</button>
-<br><br>
-<button>Receive Crypto</button>
-<br><br>
-<button>Send Crypto</button>
+<div class="row"><h2>My Wallet</h2><span class="tag" id="networkTag">Sepolia</span></div>
+<div class="grid"><div class="stat"><small>Wallet address</small><strong id="address" style="font-size:14px"></strong><button id="copyAddress" class="secondary" style="margin-top:10px;width:100%">Copy address</button></div><div class="stat"><small>Native test balance</small><strong id="balance">—</strong><small id="assetName">Sepolia ETH</small></div></div>
+<label for="network">Network</label><select id="network"><option value="sepolia">Ethereum Sepolia</option><option value="bnb">BNB Smart Chain Testnet</option></select>
+<div class="actions"><button id="refresh" class="secondary">Refresh balance</button><button id="lock" class="secondary">Lock wallet</button></div>
 </div>
-
-<p style="text-align:center;color:#8995a8">
-CoinNova © 2026
-</p>
-<script src="wallet.js"></script>
-</body>
-</html>
+<div class="card"><h2>Send test crypto</h2><label for="to">Recipient address</label><input id="to" placeholder="0x..." autocomplete="off"><label for="amount">Amount</label><input id="amount" type="number" min="0" step="any" placeholder="0.001"><button id="send" style="width:100%;margin-top:14px">Review & send</button><p class="small muted">Only native testnet coin transfers are enabled. Check the network and address carefully.</p></div>
+<div class="card"><h2>Receive</h2><p class="muted">Share this public address to receive testnet funds.</p><div id="receiveAddress" class="phrase small"></div><button id="copyReceive" class="secondary" style="width:100%;margin-top:10px">Copy receive address</button></div>
+<div class="card"><h2>Network support</h2><p>Ethereum Sepolia and BNB Smart Chain Testnet: native coin balance and transfers.</p><p class="muted">Bitcoin Signet, Tron Nile and USDT token transfers are planned but not implemented yet.</p></div>
+</section>
+<footer class="small muted" style="text-align:center;padding:18px">CoinNova © 2026 · Never share your recovery phrase or password.</footer>
+</main><script type="module" src="./wallet.js"></script></body></html>
