@@ -17,5 +17,9 @@ jobs:
           node-version: 22
       - name: Check wallet JavaScript syntax
         run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs
+      - name: Check referral service JavaScript syntax
+        run: node --check server/referrals/service.js
+      - name: Run referral service policy tests
+        run: npm test
       - name: Check HTML structure and required safety labels
         run: python3 scripts/smoke-check.py
