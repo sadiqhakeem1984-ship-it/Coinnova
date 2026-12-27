@@ -19,11 +19,11 @@ function validateRecoveryRequest(input) {
   const txHash = requiredText(input.txHash, 'Transaction ID', 128);
   if (!/^[a-fA-F0-9]{32,128}$/.test(txHash)) throw new TypeError('Transaction ID must be 32–128 hexadecimal characters.');
   const mistakenAddress = requiredText(input.mistakenAddress, 'Recipient address', 160);
-  if (/\\s/.test(mistakenAddress)) throw new TypeError('Recipient address must not contain spaces.');
+  if (/\s/.test(mistakenAddress)) throw new TypeError('Recipient address must not contain spaces.');
   const amount = requiredText(input.amount, 'Amount', 64);
-  if (!/^[0-9]+(?:\\.[0-9]{1,18})?(?:\\s?[a-zA-Z0-9._-]{1,16})?$/.test(amount)) throw new TypeError('Amount format is invalid.');
+  if (!/^[0-9]+(?:\.[0-9]{1,18})?(?:\\s?[a-zA-Z0-9._-]{1,16})?$/.test(amount)) throw new TypeError('Amount format is invalid.');
   const returnAddress = requiredText(input.returnAddress, 'Return address', 160);
-  if (/\\s/.test(returnAddress)) throw new TypeError('Return address must not contain spaces.');
+  if (/\s/.test(returnAddress)) throw new TypeError('Return address must not contain spaces.');
   const contact = input.contact == null ? null : requiredText(input.contact, 'Contact', 254);
   return { network, txHash, mistakenAddress, amount, returnAddress, contact };
 }
