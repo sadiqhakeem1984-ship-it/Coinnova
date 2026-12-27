@@ -48,7 +48,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;fle
 <label for="importPassword">Create a new wallet password</label><input id="importPassword" type="password" autocomplete="new-password">
 <button id="doImport">Import & encrypt wallet</button>
 </div>
-<div id="unlockPanel" class="hidden"><label for="unlockPassword">Wallet password</label><input id="unlockPassword" type="password" autocomplete="current-password"><button id="unlock">Unlock wallet</button><div class="actions"><button id="forget" class="danger">Remove wallet from this browser</button></div></div>
+<div id="unlockPanel" class="hidden"><h3>Sign In</h3><p class="muted small">Sign in to this wallet on this device using your wallet password.</p><label for="unlockPassword">Wallet password</label><input id="unlockPassword" type="password" autocomplete="current-password"><button id="unlock">Sign In</button><div class="actions"><button id="forget" class="danger">Remove wallet from this browser</button></div></div>
 <div id="status" role="status"></div>
 </section>
 <section id="wallet" class="hidden">
@@ -56,7 +56,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;fle
 <div class="row"><h2>My Wallet</h2><span class="tag" id="networkTag">Sepolia</span></div>
 <div class="grid"><div class="stat"><small>Wallet address</small><strong id="address" style="font-size:14px"></strong><button id="copyAddress" class="secondary" style="margin-top:10px;width:100%">Copy address</button></div><div class="stat"><small>Native test balance</small><strong id="balance">—</strong><small id="assetName">Sepolia ETH</small></div></div>
 <label for="network">Network</label><select id="network"><option value="sepolia">Ethereum Sepolia</option><option value="bnb">BNB Smart Chain Testnet</option></select>
-<div class="actions"><button id="refresh" class="secondary">Refresh balance</button><button id="lock" class="secondary">Lock wallet</button></div>
+<div class="actions"><button id="refresh" class="secondary">Refresh balance</button><button id="lock" class="secondary">Sign Out</button></div>
 </div>
 <div id="multichainAddresses" class="card hidden">
 <div class="row"><h2>Multi-chain test addresses</h2><span class="gold-chip">TESTNET</span></div>
