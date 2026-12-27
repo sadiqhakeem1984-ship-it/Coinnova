@@ -93,7 +93,9 @@ async function unlockWith(password){
   const json=stored(); if(!json)throw new Error("No saved wallet found.");
   const wallet=await ethers.Wallet.fromEncryptedJson(json,password);
   activeWallet=wallet;
-  show("setup",false);show("wallet",true);
+  show("setup",false);show("homePanel",true);show("appNav",true);show("wallet",false);
+  $("homeAddress").textContent=wallet.address;
+  $("homeNetwork").textContent=currentNetwork().label;
   $("address").textContent=wallet.address;
   $("receiveAddress").textContent=wallet.address;
   try{
@@ -153,16 +155,16 @@ async function refreshMultiChain(){
     ]);
     const confirmed=info.chain_stats.funded_txo_sum-info.chain_stats.spent_txo_sum;
     const pending=info.mempool_stats.funded_txo_sum-info.mempool_stats.spent_txo_sum;
-    $("btcBalance").textContent=formatSats(confirmed+pending);
+    $("btcBalance").textContent=formatSats(confirmed+pending);$("homeBtcBalance").textContent=formatSats(confirmed+pending);
     renderHistory("btcHistory",txs,"btc");
-  })().catch(e=>{$("btcBalance").textContent="Unavailable";$("btcHistory").textContent=e.message;});
+  })().catch(e=>{$("btcBalance").textContent="Unavailable";$("homeBtcBalance").textContent="Unavailable";$("btcHistory").textContent=e.message;});
   const tronTask=(async()=>{
     const base="https://nile.trongrid.io";
     const account=await fetch(base+"/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:tronAddress,visible:true})}).then(r=>{if(!r.ok)throw new Error("TRON Nile node unavailable ("+r.status+").");return r.json();});
-    $("tronBalance").textContent=(Number(account.balance||0)/1000000).toFixed(6)+" TRX";
+    $("tronBalance").textContent=(Number(account.balance||0)/1000000).toFixed(6)+" TRX";$("homeTronBalance").textContent=$("tronBalance").textContent;
     const history=await fetch(base+"/v1/accounts/"+encodeURIComponent(tronAddress)+"/transactions?limit=8&order_by=block_timestamp,desc").then(r=>{if(!r.ok)throw new Error("TRON history unavailable ("+r.status+").");return r.json();});
     renderHistory("tronHistory",history.data||[],"tron");
-  })().catch(e=>{$("tronBalance").textContent="Unavailable";$("tronHistory").textContent=e.message;});
+  })().catch(e=>{$("tronBalance").textContent="Unavailable";$("homeTronBalance").textContent="Unavailable";$("tronHistory").textContent=e.message;});
   await Promise.all([btcTask,tronTask]);
 }
 $("refreshMulti").onclick=refreshMultiChain;
@@ -173,8 +175,8 @@ async function refreshBalance(){
   if(!activeWallet)return;
   const n=currentNetwork();$("networkTag").textContent=n.label;$("assetName").textContent=n.symbol;
   $("balance").textContent="Loading…";
-  try{const p=await provider();const b=await p.getBalance(activeWallet.address);$("balance").textContent=Number(ethers.formatEther(b)).toFixed(6)+" "+n.symbol;}
-  catch(e){$("balance").textContent="Unavailable";status("Could not reach the testnet RPC. Try refreshing.",true);}
+  try{const p=await provider();const b=await p.getBalance(activeWallet.address);$("balance").textContent=Number(ethers.formatEther(b)).toFixed(6)+" "+n.symbol;$("homeEvmBalance").textContent=$("balance").textContent;$("homeEvmAsset").textContent=n.symbol;$("homeNetwork").textContent=n.label;$("homeEvmNetwork").textContent=n.label;}
+  catch(e){$("balance").textContent="Unavailable";$("homeEvmBalance").textContent="Unavailable";status("Could not reach the testnet RPC. Try refreshing.",true);}
 }
 $("network").onchange=refreshBalance;
 $("refresh").onclick=refreshBalance;
@@ -184,7 +186,17 @@ $("copyAddress").onclick=$("copyReceive").onclick=async()=>{
 };
 $("copyBtc").onclick=async()=>{try{await navigator.clipboard.writeText($("btcAddress").textContent);status("Bitcoin Signet address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
 $("copyTron").onclick=async()=>{try{await navigator.clipboard.writeText($("tronAddress").textContent);status("Tron Nile address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
-$("lock").onclick=()=>{activeWallet=null;$("unlockPassword").value="";$("address").textContent="";$("receiveAddress").textContent="";show("wallet",false);show("setup",true);showUnlockIfStored();status("Signed out. Your encrypted wallet remains saved on this device.");};
+function returnHome(){show("wallet",false);show("homePanel",true);$("navHome").classList.add("nav-active");$("navWallet").classList.remove("nav-active");}
+function openWallet(){show("homePanel",false);show("wallet",true);$("navWallet").classList.add("nav-active");$("navHome").classList.remove("nav-active");}
+$("navHome").onclick=returnHome;
+$("navWallet").onclick=openWallet;
+$("homeWallet").onclick=openWallet;
+$("homeSend").onclick=()=>{openWallet();$("to").focus();};
+$("homeReceive").onclick=()=>{openWallet();$("receiveAddress").scrollIntoView({behavior:"smooth",block:"center"});};
+$("homeActivity").onclick=()=>{openWallet();$("multiChainActivity").scrollIntoView({behavior:"smooth",block:"start"});};
+$("homeRefresh").onclick=async()=>{await refreshBalance();await refreshMultiChain();};
+$("navSignOut").onclick=()=>$("lock").click();
+$("lock").onclick=()=>{activeWallet=null;$("unlockPassword").value="";$("address").textContent="";$("receiveAddress").textContent="";show("wallet",false);show("homePanel",false);show("appNav",false);show("setup",true);showUnlockIfStored();status("Signed out. Your encrypted wallet remains saved on this device.");};
 $("send").onclick=async()=>{
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");

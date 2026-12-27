@@ -25,12 +25,81 @@ button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;fle
 .art-tile{min-height:126px;border:1px solid #725a2d;background:linear-gradient(145deg,#4a3517,#171e2a);border-radius:15px;padding:13px;display:flex;flex-direction:column;justify-content:space-between}
 .art-tile svg{width:100%;height:76px}.art-label{font-size:12px;color:#f3d58f;font-weight:750;letter-spacing:1px}
 .candle-panel{background:#0a1422;border:1px solid #34465a;border-radius:14px;padding:14px;margin-top:14px}.candle-panel svg{width:100%;height:auto;display:block}.candle-legend{display:flex;gap:14px;flex-wrap:wrap;color:#9fb0c4;font-size:11px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gold-chip{color:#f4d27f;border:1px solid #8a6b2f;background:#392b16;border-radius:30px;padding:5px 9px;font-size:11px}
-.history-list{display:flex;flex-direction:column;gap:8px;min-height:60px}.history-item{background:#0d1929;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.history-item strong{font-size:12px;color:#d9e8f5}.history-item span{font-size:11px;color:#8fa6bc;overflow-wrap:anywhere}.address-value{background:#0d1929;padding:12px;border-radius:10px;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:#e5edf7}
+.app-nav{display:flex;gap:8px;margin:0 0 16px;padding:7px;background:#101d2e;border:1px solid #2a4058;border-radius:14px;position:sticky;top:8px;z-index:5}.app-nav button{flex:1;background:transparent;color:#aebed0;padding:11px 8px;font-size:13px}.app-nav button.nav-active{background:#244258;color:#72eadb}.history-list{display:flex;flex-direction:column;gap:8px;min-height:60px}.history-item{background:#0d1929;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.history-item strong{font-size:12px;color:#d9e8f5}.history-item span{font-size:11px;color:#8fa6bc;overflow-wrap:anywhere}.address-value{background:#0d1929;padding:12px;border-radius:10px;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:#e5edf7}
 @media(max-width:520px){.market-art{grid-template-columns:1fr 1fr}.art-tile{min-height:112px;padding:10px}}
 </style>
 </head>
 <body><main>
 <header class="top"><div class="brand">◈ CoinNova</div><div class="tag">FRIENDS EDITION · TESTNET</div></header>
+<nav id="appNav" class="app-nav hidden" aria-label="Main navigation">
+  <button id="navHome" class="nav-active" type="button">⌂ Home</button>
+  <button id="navWallet" type="button">◈ Wallet</button>
+  <button id="navSignOut" type="button">Sign Out</button>
+</nav>
+<section id="homePanel" class="hidden">
+  <div class="card gold-stage">
+    <div class="row"><span class="gold-title">COINNOVA OVERVIEW</span><span class="gold-chip">TESTNET</span></div>
+    <h1 style="margin-top:18px">Welcome to CoinNova</h1>
+    <p class="muted">Your multi-chain wallet dashboard</p>
+    <div class="grid">
+      <div class="stat"><small>Wallet address</small><strong id="homeAddress" style="font-size:13px">—</strong></div>
+      <div class="stat"><small>Selected network balance</small><strong id="homeEvmBalance">Loading…</strong><small id="homeNetwork">Ethereum Sepolia</small></div>
+    </div>
+    <div class="actions">
+      <button id="homeSend">↑ Send</button>
+      <button id="homeReceive" class="secondary">↓ Receive</button>
+      <button id="homeRefresh" class="secondary">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><h2>Your assets</h2><span class="tag">Test networks</span></div>
+    <div class="grid">
+      <div class="stat"><small>Bitcoin · Signet</small><strong id="homeBtcBalance">Loading…</strong><small>BTC testnet</small></div>
+      <div class="stat"><small>TRON · Nile</small><strong id="homeTronBalance">Loading…</strong><small>TRX testnet</small></div>
+      <div class="stat"><small>Ethereum / BNB</small><strong id="homeEvmAsset">ETH</strong><small id="homeEvmNetwork">Sepolia</small></div>
+      <div class="stat"><small>USDT</small><strong>Not enabled</strong><small>Contract verification pending</small></div>
+    </div>
+    <p class="small muted" style="margin-top:14px">Only live testnet balances are shown. There is no combined USD valuation because these are test tokens, not real-money assets.</p>
+  </div>
+  <div class="card">
+    <div class="row"><h2>Quick access</h2><span class="gold-chip">COINNOVA</span></div>
+    <div class="actions">
+      <button id="homeWallet" class="secondary">Wallet details</button>
+      <button id="homeActivity" class="secondary">Transactions</button>
+    </div>
+  </div>
+<div class="card gold-stage">
+    <div class="row"><h2 class="gold-title">Trading candles</h2><span class="gold-chip">CHART PREVIEW</span></div>
+    <div class="candle-panel">
+      <div class="row"><strong>Market movement</strong><span class="small muted">Illustrative only · Not live prices</span></div>
+      <svg viewBox="0 0 340 150" role="img" aria-label="Illustrative green and red candlestick trading chart">
+        <g stroke="#26384b" stroke-width="1"><path d="M8 25H332M8 55H332M8 85H332M8 115H332"/></g>
+        <g stroke-width="2">
+          <path d="M28 46V105" stroke="#27c99a"/><rect x="21" y="62" width="14" height="25" fill="#27c99a"/>
+          <path d="M65 30V83" stroke="#ed6a70"/><rect x="58" y="44" width="14" height="24" fill="#ed6a70"/>
+          <path d="M102 50V122" stroke="#27c99a"/><rect x="95" y="68" width="14" height="31" fill="#27c99a"/>
+          <path d="M139 22V75" stroke="#27c99a"/><rect x="132" y="39" width="14" height="22" fill="#27c99a"/>
+          <path d="M176 34V95" stroke="#ed6a70"/><rect x="169" y="48" width="14" height="29" fill="#ed6a70"/>
+          <path d="M213 55V125" stroke="#27c99a"/><rect x="206" y="72" width="14" height="30" fill="#27c99a"/>
+          <path d="M250 18V73" stroke="#27c99a"/><rect x="243" y="35" width="14" height="24" fill="#27c99a"/>
+          <path d="M287 28V92" stroke="#ed6a70"/><rect x="280" y="43" width="14" height="30" fill="#ed6a70"/>
+          <path d="M321 14V66" stroke="#27c99a"/><rect x="314" y="29" width="14" height="22" fill="#27c99a"/>
+        </g>
+      </svg>
+      <div class="candle-legend"><span><i class="dot" style="background:#27c99a"></i>Bullish</span><span><i class="dot" style="background:#ed6a70"></i>Bearish</span><span>OHLC candle-style view</span></div>
+    </div>
+    <p class="small muted" style="margin:12px 0 0">Sample chart only. Live XAUUSD/crypto prices, indicators and order execution are not connected yet.</p>
+  </div>
+  <div class="card gold-stage">
+    <div class="row"><h2 class="gold-title">CoinNova market corner</h2><span class="gold-chip">DESIGN PREVIEW</span></div>
+    <div class="market-art">
+      <div class="art-tile"><span class="art-label">GOLD BULLION</span><svg viewBox="0 0 150 76" role="img" aria-label="Gold bullion illustration"><defs><linearGradient id="homeGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0a6"/><stop offset=".5" stop-color="#d9a83f"/><stop offset="1" stop-color="#765018"/></linearGradient></defs><path d="M30 48 43 19h65l13 29-15 15H45z" fill="url(#homeGold)" stroke="#f6d987" stroke-width="2"/><path d="m43 19 17 12h42l6-12M30 48h91M60 31l-8 32m42-32 8 32" fill="none" stroke="#fff0ae" stroke-opacity=".65" stroke-width="2"/><text x="75" y="49" text-anchor="middle" font-size="9" fill="#51360f" font-weight="bold">CN GOLD</text></svg></div>
+      <div class="art-tile"><span class="art-label">GOLDEN BULL</span><svg viewBox="0 0 150 76" role="img" aria-label="Golden bull illustration"><path d="M34 25 18 12l5 23-8 13 15 2 9 13h66l10-14 17-5-9-10 5-17-18 12-14-7-24 1-17 10-17-8z" fill="url(#homeGold)" stroke="#f4d17b" stroke-width="2"/><path d="m43 60-3 12m56-12 4 12M47 31l-7-11m65 12 8-12" stroke="#f4d17b" stroke-width="4" stroke-linecap="round"/><circle cx="107" cy="36" r="2" fill="#241708"/></svg></div>
+    </div>
+    <p class="small muted" style="margin:12px 0 0">Gold and bull artwork is decorative. Live market prices and trading are not connected.</p>
+  </div>
+</section>
+
 <section class="card">
 <h1>Your crypto, your keys.</h1><p class="muted">A non-custodial wallet prototype. Your encrypted wallet stays in this browser on this device.</p>
 <div class="notice">TESTNET ONLY. Do not deposit real funds or use a valuable recovery phrase. This prototype has not undergone an independent security audit.</div>
