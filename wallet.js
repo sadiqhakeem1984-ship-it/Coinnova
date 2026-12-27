@@ -107,6 +107,7 @@ async function unlockWith(password){
     status("EVM wallet unlocked, but testnet address derivation failed. Check the connection and reload.",true);
   }
   await refreshBalance();
+  await refreshMultiChain();
 }
 $("unlock").onclick=async()=>{
   try{status("Unlocking…");await unlockWith($("unlockPassword").value);$("unlockPassword").value="";status("Wallet unlocked.");}
@@ -117,6 +118,55 @@ $("forget").onclick=()=>{
   localStorage.removeItem(STORE_KEY);activeWallet=null;
   show("unlockPanel",false);show("createPanel",false);show("importPanel",false);status("Encrypted wallet removed from this browser.");
 };
+
+function formatSats(value){return (Number(value)/100000000).toFixed(8)+" BTC";}
+function renderHistory(target, rows, chain){
+  const node=$(target); node.replaceChildren();
+  if(!rows.length){node.textContent="No transactions found.";return;}
+  for(const row of rows.slice(0,8)){
+    const item=document.createElement("div");
+    item.className="history-item";
+    const title=document.createElement("strong");
+    const detail=document.createElement("span");
+    if(chain==="btc"){
+      title.textContent=(row.status?.confirmed?"Confirmed":"Unconfirmed")+" · "+new Date((row.status?.block_time||Date.now()/1000)*1000).toLocaleString();
+      detail.textContent=row.txid;
+    }else{
+      const contract=row.raw_data?.contract?.[0]?.type||"Transaction";
+      title.textContent=contract+" · "+(row.block_timestamp?new Date(row.block_timestamp).toLocaleString():"Pending / unknown time");
+      detail.textContent=row.txID||"Transaction ID unavailable";
+    }
+    item.append(title,detail);node.append(item);
+  }
+}
+async function refreshMultiChain(){
+  if(!activeWallet)return;
+  const btcAddress=$("btcAddress").textContent;
+  const tronAddress=$("tronAddress").textContent;
+  $("btcBalance").textContent="Loading…";$("tronBalance").textContent="Loading…";
+  $("btcHistory").textContent="Loading transaction history…";$("tronHistory").textContent="Loading transaction history…";
+  const btcTask=(async()=>{
+    const base="https://mempool.space/signet/api";
+    const [info,txs]=await Promise.all([
+      fetch(base+"/address/"+encodeURIComponent(btcAddress)).then(r=>{if(!r.ok)throw new Error("Bitcoin Signet explorer unavailable ("+r.status+").");return r.json();}),
+      fetch(base+"/address/"+encodeURIComponent(btcAddress)+"/txs").then(r=>{if(!r.ok)throw new Error("Bitcoin history unavailable ("+r.status+").");return r.json();})
+    ]);
+    const confirmed=info.chain_stats.funded_txo_sum-info.chain_stats.spent_txo_sum;
+    const pending=info.mempool_stats.funded_txo_sum-info.mempool_stats.spent_txo_sum;
+    $("btcBalance").textContent=formatSats(confirmed+pending);
+    renderHistory("btcHistory",txs,"btc");
+  })().catch(e=>{$("btcBalance").textContent="Unavailable";$("btcHistory").textContent=e.message;});
+  const tronTask=(async()=>{
+    const base="https://nile.trongrid.io";
+    const account=await fetch(base+"/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:tronAddress,visible:true})}).then(r=>{if(!r.ok)throw new Error("TRON Nile node unavailable ("+r.status+").");return r.json();});
+    $("tronBalance").textContent=(Number(account.balance||0)/1000000).toFixed(6)+" TRX";
+    const history=await fetch(base+"/v1/accounts/"+encodeURIComponent(tronAddress)+"/transactions?limit=8&order_by=block_timestamp,desc").then(r=>{if(!r.ok)throw new Error("TRON history unavailable ("+r.status+").");return r.json();});
+    renderHistory("tronHistory",history.data||[],"tron");
+  })().catch(e=>{$("tronBalance").textContent="Unavailable";$("tronHistory").textContent=e.message;});
+  await Promise.all([btcTask,tronTask]);
+}
+$("refreshMulti").onclick=refreshMultiChain;
+
 function currentNetwork(){return NETWORKS[$("network").value];}
 async function provider(){const n=currentNetwork();return new ethers.JsonRpcProvider(n.rpc,n.chainId,{staticNetwork:true});}
 async function refreshBalance(){
