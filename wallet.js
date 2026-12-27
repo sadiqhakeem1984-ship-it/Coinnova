@@ -184,7 +184,7 @@ $("copyAddress").onclick=$("copyReceive").onclick=async()=>{
 };
 $("copyBtc").onclick=async()=>{try{await navigator.clipboard.writeText($("btcAddress").textContent);status("Bitcoin Signet address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
 $("copyTron").onclick=async()=>{try{await navigator.clipboard.writeText($("tronAddress").textContent);status("Tron Nile address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
-$("lock").onclick=()=>{activeWallet=null;show("wallet",false);show("setup",true);showUnlockIfStored();status("Wallet locked.");};
+$("lock").onclick=()=>{activeWallet=null;$("unlockPassword").value="";$("address").textContent="";$("receiveAddress").textContent="";show("wallet",false);show("setup",true);showUnlockIfStored();status("Signed out. Your encrypted wallet remains saved on this device.");};
 $("send").onclick=async()=>{
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
