@@ -39,7 +39,7 @@ main{max-width:760px;margin:0 auto;padding:0 14px 24px}
 .search-wrap input{background:transparent;border:0;padding:8px 0;min-width:0}
 .home-balance{padding:16px 2px 10px}.balance-label{color:#a4a5a8;font-size:15px}.balance-amount{font-size:38px;font-weight:750;margin:8px 0}.balance-sub{color:#85878b;font-size:14px}
 .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
-.quick-item{text-align:center;font-size:12px;color:#e6e6e6}.quick-icon{width:58px;height:58px;margin:0 auto 8px;border-radius:14px;background:#292b2e;display:grid;place-items:center;font-size:26px;color:#f1cf77}
+.quick-item{text-align:center;font-size:12px;color:#e6e6e6;background:transparent;border:0;padding:0;min-width:0}.quick-icon{width:58px;height:58px;margin:0 auto 8px;border-radius:14px;background:#292b2e;display:grid;place-items:center;font-size:26px;color:#f1cf77}
 .market-strip{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .market-tile{background:#292b2e;border-radius:17px;padding:14px;min-height:86px}.market-tile strong{display:block;font-size:15px}.market-tile small{color:#999da3}
 .promo-card{border:1px solid #37393c;border-radius:18px;padding:16px;margin:16px 0;background:linear-gradient(120deg,#1c1d1f,#121314);display:flex;align-items:center;gap:14px}
@@ -82,14 +82,14 @@ button:disabled{opacity:.45}
   <div class="home-balance">
     <div class="row"><span class="balance-label">Total Testnet Balance ⦿</span><span class="gold-chip">TESTNET</span></div>
     <div class="balance-amount" id="homeEvmBalance">Loading…</div>
-    <div class="balance-sub" id="homeNetwork">Ethereum Sepolia · test assets only</div>
+    <div class="balance-sub" id="homeNetwork">Ethereum Sepolia · test assets only</div><div class="small muted" id="homeAddress" style="margin-top:8px;overflow-wrap:anywhere"></div>
     <div class="row" style="margin-top:15px"><span>Today's P&L <strong>—</strong></span><button id="homeReceive" style="background:#f3f3f3;color:#171717">Receive</button></div>
   </div>
   <div class="quick-grid">
-    <div class="quick-item"><div class="quick-icon">⇩</div>Receive</div>
-    <div class="quick-item"><div class="quick-icon">⇧</div>Send</div>
-    <div class="quick-item"><div class="quick-icon">⇄</div>Transfer</div>
-    <div class="quick-item"><div class="quick-icon">▦</div>More</div>
+    <button class="quick-item" id="homeReceiveQuick" type="button"><div class="quick-icon">⇩</div>Receive</button>
+    <button class="quick-item" id="homeSend" type="button"><div class="quick-icon">⇧</div>Send</button>
+    <button class="quick-item" id="homeRefresh" type="button"><div class="quick-icon">↻</div>Refresh</button>
+    <button class="quick-item" id="homeMore" type="button"><div class="quick-icon">▦</div>More</button>
   </div>
   <div class="market-strip">
     <div class="market-tile"><strong>🟡 XAUUSD <span style="color:#a8e936">Gold</span></strong><small>TradFi · Live feed not connected</small></div>
