@@ -210,6 +210,8 @@ $("navAssets").onclick=()=>setScreen("assetsPanel");
 $("profileOpen").onclick=()=>setScreen("profilePanel");
 $("navSignOut").onclick=()=>$("lock").click();
 $("homeReceive").onclick=$("assetsReceive").onclick=()=>{openWallet();$("receiveAddress").scrollIntoView({behavior:"smooth",block:"center"});};
+$("homeReceiveQuick").onclick=()=>{openWallet();$("receiveAddress").scrollIntoView({behavior:"smooth",block:"center"});};
+$("homeMore").onclick=()=>setScreen("profilePanel");
 $("homeSend").onclick=$("assetsSend").onclick=()=>{show("wallet",true);show("homePanel",false);$("to").focus();};
 $("homeRefresh").onclick=async()=>{await refreshBalance();await refreshMultiChain();syncAssetSummary();};
 $("headerHelp").onclick=()=>setScreen("profilePanel");
