@@ -21,7 +21,7 @@ function validateRecoveryRequest(input) {
   const mistakenAddress = requiredText(input.mistakenAddress, 'Recipient address', 160);
   if (/\s/.test(mistakenAddress)) throw new TypeError('Recipient address must not contain spaces.');
   const amount = requiredText(input.amount, 'Amount', 64);
-  if (!/^[0-9]+(?:\.[0-9]{1,18})?(?:\\s?[a-zA-Z0-9._-]{1,16})?$/.test(amount)) throw new TypeError('Amount format is invalid.');
+  if (!/^[0-9]+(?:\.[0-9]{1,18})?(?:\s?[a-zA-Z0-9._-]{1,16})?$/.test(amount)) throw new TypeError('Amount format is invalid.');
   const returnAddress = requiredText(input.returnAddress, 'Return address', 160);
   if (/\s/.test(returnAddress)) throw new TypeError('Return address must not contain spaces.');
   const contact = input.contact == null ? null : requiredText(input.contact, 'Contact', 254);
