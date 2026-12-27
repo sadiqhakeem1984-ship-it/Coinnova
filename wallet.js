@@ -237,4 +237,39 @@ $("send").onclick=async()=>{
     await refreshBalance();
   }catch(e){status(e.shortMessage||e.message||"Transaction failed.",true);}
 };
+
+$("prepareRecovery").onclick=async()=>{
+  const network=$("recoveryNetwork").value;
+  const tx=$("recoveryTx").value.trim();
+  const wrongAddress=$("recoveryWrongAddress").value.trim();
+  const amount=$("recoveryAmount").value.trim();
+  const returnAddress=$("recoveryReturnAddress").value.trim();
+  const contact=$("recoveryContact").value.trim();
+  const statusNode=$("recoveryStatus");
+  if(!tx||!wrongAddress||!amount||!returnAddress){
+    statusNode.textContent="Please fill in the transaction ID, recipient address, amount and return address.";
+    return;
+  }
+  const request=[
+    "CoinNova — Wrong Transfer Recovery Request",
+    "Network / Coin: "+network,
+    "Transaction ID: "+tx,
+    "Mistaken recipient address: "+wrongAddress,
+    "Amount / token: "+amount,
+    "Requested return address: "+returnAddress,
+    "Contact: "+(contact||"Not provided"),
+    "",
+    "I am requesting assistance contacting the recipient or relevant platform about a mistaken transfer. I understand that blockchain transfers are generally irreversible and recovery is not guaranteed."
+  ].join("\\n");
+  $("recoveryRequestOutput").value=request;
+  show("recoveryRequestOutput",true);
+  try{
+    await navigator.clipboard.writeText(request);
+    statusNode.textContent="Request copied. Share it only with verified CoinNova support when an official support channel is published.";
+  }catch{
+    statusNode.textContent="Request prepared below. Select and copy it manually; no request has been sent.";
+    $("recoveryRequestOutput").focus();
+    $("recoveryRequestOutput").select();
+  }
+};
 if(stored())showUnlockIfStored();
