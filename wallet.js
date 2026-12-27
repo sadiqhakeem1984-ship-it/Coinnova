@@ -93,7 +93,9 @@ async function unlockWith(password){
   const json=stored(); if(!json)throw new Error("No saved wallet found.");
   const wallet=await ethers.Wallet.fromEncryptedJson(json,password);
   activeWallet=wallet;
-  show("setup",false);show("homePanel",true);show("appNav",true);show("wallet",false);\n  $("homeAddress").textContent=wallet.address;\n  $("homeNetwork").textContent=currentNetwork().label;
+  show("setup",false);show("homePanel",true);show("appNav",true);show("wallet",false);
+  $("homeAddress").textContent=wallet.address;
+  $("homeNetwork").textContent=currentNetwork().label;
   $("address").textContent=wallet.address;
   $("receiveAddress").textContent=wallet.address;
   try{
