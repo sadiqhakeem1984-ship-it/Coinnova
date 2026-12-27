@@ -25,7 +25,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;fle
 .art-tile{min-height:126px;border:1px solid #725a2d;background:linear-gradient(145deg,#4a3517,#171e2a);border-radius:15px;padding:13px;display:flex;flex-direction:column;justify-content:space-between}
 .art-tile svg{width:100%;height:76px}.art-label{font-size:12px;color:#f3d58f;font-weight:750;letter-spacing:1px}
 .candle-panel{background:#0a1422;border:1px solid #34465a;border-radius:14px;padding:14px;margin-top:14px}.candle-panel svg{width:100%;height:auto;display:block}.candle-legend{display:flex;gap:14px;flex-wrap:wrap;color:#9fb0c4;font-size:11px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gold-chip{color:#f4d27f;border:1px solid #8a6b2f;background:#392b16;border-radius:30px;padding:5px 9px;font-size:11px}
-.address-value{background:#0d1929;padding:12px;border-radius:10px;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:#e5edf7}
+.history-list{display:flex;flex-direction:column;gap:8px;min-height:60px}.history-item{background:#0d1929;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.history-item strong{font-size:12px;color:#d9e8f5}.history-item span{font-size:11px;color:#8fa6bc;overflow-wrap:anywhere}.address-value{background:#0d1929;padding:12px;border-radius:10px;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:#e5edf7}
 @media(max-width:520px){.market-art{grid-template-columns:1fr 1fr}.art-tile{min-height:112px;padding:10px}}
 </style>
 </head>
@@ -64,6 +64,19 @@ button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;fle
 <label>Bitcoin Signet · BTC test address</label><div id="btcAddress" class="address-value"></div><button id="copyBtc" class="secondary" style="width:100%;margin-top:8px">Copy BTC address</button>
 <label>Tron Nile · TRX test address</label><div id="tronAddress" class="address-value"></div><button id="copyTron" class="secondary" style="width:100%;margin-top:8px">Copy TRX address</button>
 <div class="notice" style="margin-top:14px">Address derivation only in this milestone. BTC/TRX balances and transfers are not enabled yet. Do not send real BTC or TRX to these testnet addresses.</div>
+</div>
+
+<div class="card" id="multiChainActivity">
+<div class="row"><h2>BTC & TRX testnet activity</h2><button id="refreshMulti" class="secondary">Refresh</button></div>
+<div class="grid">
+ <div class="stat"><small>Bitcoin Signet balance</small><strong id="btcBalance">—</strong></div>
+ <div class="stat"><small>TRON Nile balance</small><strong id="tronBalance">—</strong></div>
+</div>
+<div class="grid" style="margin-top:14px">
+ <div><label>Bitcoin transactions</label><div id="btcHistory" class="history-list">Not loaded</div></div>
+ <div><label>TRON transactions</label><div id="tronHistory" class="history-list">Not loaded</div></div>
+</div>
+<p class="small muted" style="margin-top:12px">Read-only testnet data from public explorers. Explorer availability and rate limits may affect refresh. Sending is not enabled for BTC or TRX.</p>
 </div>
 <div class="card"><h2>Send test crypto</h2><label for="to">Recipient address</label><input id="to" placeholder="0x..." autocomplete="off"><label for="amount">Amount</label><input id="amount" type="number" min="0" step="any" placeholder="0.001"><button id="send" style="width:100%;margin-top:14px">Review & send</button><p class="small muted">Only native testnet coin transfers are enabled on the selected EVM network. Check the network and address carefully.</p></div>
 <div class="card"><h2>Receive</h2><p class="muted">Share this public EVM address to receive testnet funds.</p><div id="receiveAddress" class="phrase small"></div><button id="copyReceive" class="secondary" style="width:100%;margin-top:10px">Copy receive address</button></div>
