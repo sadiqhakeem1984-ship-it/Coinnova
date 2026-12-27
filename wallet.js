@@ -1,4 +1,11 @@
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
+import { HDKey } from "https://cdn.jsdelivr.net/npm/@scure/bip32@1.6.2/+esm";
+import { mnemonicToSeed } from "https://cdn.jsdelivr.net/npm/@scure/bip39@1.5.4/+esm";
+import { bech32, base58 } from "https://cdn.jsdelivr.net/npm/@scure/base@1.1.7/+esm";
+import { sha256 } from "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/sha256/+esm";
+import { ripemd160 } from "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/ripemd160/+esm";
+import { keccak_256 } from "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/sha3/+esm";
+import { secp256k1 } from "https://cdn.jsdelivr.net/npm/@noble/curves@1.7.0/secp256k1/+esm";
 
 const STORE_KEY = "coinnova.encryptedWallet.v1";
 const NETWORKS = {
@@ -6,14 +13,43 @@ const NETWORKS = {
   bnb: { label:"BNB Smart Chain Testnet", symbol:"tBNB", chainId:97, rpc:"https://bsc-testnet-rpc.publicnode.com", explorer:"https://testnet.bscscan.com" }
 };
 let activeWallet = null;
-let encryptedWallet = null;
 let pendingPhrase = null;
 const $ = id => document.getElementById(id);
 const status = (message, bad=false) => { $("status").textContent=message; $("status").className=bad?"bad":""; };
 const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
 const stored = () => { try { return localStorage.getItem(STORE_KEY); } catch { return null; } };
 const saveEncrypted = value => { try { localStorage.setItem(STORE_KEY,value); return true; } catch { throw new Error("Browser storage is unavailable. Enable local storage and try again."); } };
-
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
+const concat = (...arrays) => { const out=new Uint8Array(arrays.reduce((n,a)=>n+a.length,0));let at=0;for(const a of arrays){out.set(a,at);at+=a.length;}return out; };
+function convertBits(data, from, to, pad=true) {
+  let acc=0,bits=0;const out=[];const maxv=(1<<to)-1;
+  for(const value of data){if(value<0||(value>>from)!==0)throw new Error("Invalid address data.");acc=(acc<<from)|value;bits+=from;while(bits>=to){bits-=to;out.push((acc>>bits)&maxv);}}
+  if(pad){if(bits)out.push((acc<<(to-bits))&maxv);}
+  else if(bits>=from||((acc<<(to-bits))&maxv))throw new Error("Invalid address padding.");
+  return out;
+}
+function bitcoinSignetAddress(publicKey) {
+  const keyHash=ripemd160(sha256(publicKey));
+  return bech32.encode("tb",[0,...convertBits(keyHash,8,5)]);
+}
+function tronNileAddress(publicKey) {
+  const uncompressed=secp256k1.ProjectivePoint.fromHex(publicKey).toRawBytes(false);
+  const account=keccak_256(uncompressed.slice(1)).slice(-20);
+  const payload=concat(Uint8Array.of(0x41),account);
+  const checksum=sha256(sha256(payload)).slice(0,4);
+  return base58.encode(concat(payload,checksum));
+}
+async function derivePublicTestnetAddresses(phrase) {
+  const seed=await mnemonicToSeed(phrase);
+  const root=HDKey.fromMasterSeed(seed);
+  const btc=root.derive("m/84'/1'/0'/0/0");
+  const tron=root.derive("m/44'/195'/0'/0/0");
+  if(!btc.publicKey||!tron.publicKey)throw new Error("Could not derive chain addresses.");
+  return {
+    bitcoin:bitcoinSignetAddress(btc.publicKey),
+    tron:tronNileAddress(tron.publicKey)
+  };
+}
 function showUnlockIfStored(){
   if(stored()){ show("createPanel",false);show("importPanel",false);show("unlockPanel",true);status("Encrypted wallet found on this device."); }
 }
@@ -56,10 +92,20 @@ $("doImport").onclick=async()=>{
 async function unlockWith(password){
   const json=stored(); if(!json)throw new Error("No saved wallet found.");
   const wallet=await ethers.Wallet.fromEncryptedJson(json,password);
-  activeWallet=wallet; encryptedWallet=json;
+  activeWallet=wallet;
   show("setup",false);show("wallet",true);
   $("address").textContent=wallet.address;
   $("receiveAddress").textContent=wallet.address;
+  try{
+    const chains=await derivePublicTestnetAddresses(wallet.mnemonic.phrase);
+    $("btcAddress").textContent=chains.bitcoin;
+    $("tronAddress").textContent=chains.tron;
+    show("multichainAddresses",true);
+  }catch(e){
+    $("btcAddress").textContent="Unavailable";
+    $("tronAddress").textContent="Unavailable";
+    status("EVM wallet unlocked, but testnet address derivation failed. Check the connection and reload.",true);
+  }
   await refreshBalance();
 }
 $("unlock").onclick=async()=>{
@@ -68,7 +114,7 @@ $("unlock").onclick=async()=>{
 };
 $("forget").onclick=()=>{
   if(!confirm("Remove the encrypted wallet from this browser? Make sure you have your recovery phrase. This cannot be undone."))return;
-  localStorage.removeItem(STORE_KEY);activeWallet=null;encryptedWallet=null;
+  localStorage.removeItem(STORE_KEY);activeWallet=null;
   show("unlockPanel",false);show("createPanel",false);show("importPanel",false);status("Encrypted wallet removed from this browser.");
 };
 function currentNetwork(){return NETWORKS[$("network").value];}
@@ -86,7 +132,9 @@ $("copyAddress").onclick=$("copyReceive").onclick=async()=>{
   try{await navigator.clipboard.writeText(activeWallet.address);status("Address copied.");}
   catch{status("Copy failed. Select and copy the address manually.",true);}
 };
-$("lock").onclick=()=>{activeWallet=null;encryptedWallet=null;show("wallet",false);show("setup",true);showUnlockIfStored();status("Wallet locked.");};
+$("copyBtc").onclick=async()=>{try{await navigator.clipboard.writeText($("btcAddress").textContent);status("Bitcoin Signet address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
+$("copyTron").onclick=async()=>{try{await navigator.clipboard.writeText($("tronAddress").textContent);status("Tron Nile address copied.");}catch{status("Copy failed. Select the address manually.",true);}};
+$("lock").onclick=()=>{activeWallet=null;show("wallet",false);show("setup",true);showUnlockIfStored();status("Wallet locked.");};
 $("send").onclick=async()=>{
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");

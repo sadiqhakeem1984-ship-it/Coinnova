@@ -22,7 +22,9 @@ parser.close()
 
 required_ids = {
     "setup", "wallet", "network", "address", "balance",
-    "send", "receiveAddress", "phrasePanel", "finishCreate"
+    "send", "receiveAddress", "phrasePanel", "finishCreate",
+    "multichainAddresses", "btcAddress", "tronAddress",
+    "copyBtc", "copyTron"
 }
 missing = sorted(required_ids - parser.ids)
 if missing:
@@ -31,9 +33,10 @@ if missing:
 if parser.duplicate_ids:
     print("Duplicate HTML ids:", ", ".join(sorted(parser.duplicate_ids)))
     sys.exit(1)
-if "TESTNET ONLY" not in html:
-    print("Missing prominent testnet-only warning")
-    sys.exit(1)
+for label in ("TESTNET ONLY", "Bitcoin Signet", "Tron Nile", "USDT"):
+    if label not in html:
+        print("Missing required wallet safety/support label:", label)
+        sys.exit(1)
 if 'src="./wallet.js"' not in html:
     print("Wallet module script not found")
     sys.exit(1)
