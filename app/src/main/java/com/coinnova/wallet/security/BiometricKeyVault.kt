@@ -41,23 +41,23 @@ internal class BiometricKeyVault(private val walletId: String) {
         BiometricManager.from(activity).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
 
     @Throws(GeneralSecurityException::class)
-    fun newEncryptionCipher(): Cipher {
+    fun newEncryptionCipher(): Cipher = synchronized(KEYSTORE_LOCK) {
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            return cipher
+            cipher
         } catch (failure: GeneralSecurityException) {
             throw normalizeKeyFailure(failure)
         }
     }
 
     @Throws(GeneralSecurityException::class)
-    fun newDecryptionCipher(iv: ByteArray): Cipher {
+    fun newDecryptionCipher(iv: ByteArray): Cipher = synchronized(KEYSTORE_LOCK) {
         require(iv.size == GCM_IV_BYTES) { "Invalid AES-GCM IV" }
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
-            return cipher
+            cipher
         } catch (failure: GeneralSecurityException) {
             throw normalizeKeyFailure(failure)
         }
@@ -124,7 +124,7 @@ internal class BiometricKeyVault(private val walletId: String) {
     }
 
     @Throws(GeneralSecurityException::class)
-    fun deleteKey() {
+    fun deleteKey() = synchronized(KEYSTORE_LOCK) {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
         keyStore.load(null)
         if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
@@ -169,6 +169,9 @@ internal class BiometricKeyVault(private val walletId: String) {
     }
 
     private companion object {
+        // Android Keystore alias creation, cipher initialization, and deletion
+        // must not race across separate BiometricKeyVault instances in this process.
+        val KEYSTORE_LOCK = Any()
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS_PREFIX = "coinnova.wallet.biometric.v1"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
