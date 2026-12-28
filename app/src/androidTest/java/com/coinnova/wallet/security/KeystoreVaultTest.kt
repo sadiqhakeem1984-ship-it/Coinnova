@@ -30,6 +30,22 @@ class KeystoreVaultTest {
         directory.deleteRecursively()
     }
 
+    @Test fun saveIfAbsentNeverOverwritesAnExistingWalletRecord() {
+        val original = byteArrayOf(3, 1, 4, 1, 5)
+        vault.saveSecretIfAbsent(original)
+        val encryptedBefore = File(directory, "wallet-secret-test-wallet.v1").readBytes()
+
+        try {
+            vault.saveSecretIfAbsent(byteArrayOf(9, 9, 9))
+            throw AssertionError("Existing wallet data must not be overwritten")
+        } catch (_: IllegalStateException) {
+            // Import is fail-closed when a wallet record already exists.
+        }
+
+        assertArrayEquals(encryptedBefore, File(directory, "wallet-secret-test-wallet.v1").readBytes())
+        assertArrayEquals(original, vault.loadSecret())
+    }
+
     @Test fun savesAndRestoresSecretWithoutChangingBytes() {
         val expected = ByteArray(32) { (it + 1).toByte() }
         vault.saveSecret(expected)
