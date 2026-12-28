@@ -9,19 +9,16 @@ import org.json.JSONObject
 import org.web3j.crypto.Hash
 import org.web3j.utils.Numeric
 
-/**
- * Sepolia-only JSON-RPC broadcaster. Endpoint must be supplied by trusted
- * native configuration and use HTTPS. No RPC endpoint or credentials are
- * embedded in the repository. This component never signs transactions.
- */
+/** HTTPS-only, Sepolia-only native JSON-RPC broadcaster. */
 internal class EthereumSepoliaBroadcaster(
     private val endpoint: String,
     private val executor: Executor
 ) {
     init {
         val url = URL(endpoint)
-        require(url.protocol == "https") { "Ethereum RPC endpoint must use HTTPS" }
-        require(url.host.isNotBlank()) { "Ethereum RPC endpoint is invalid" }
+        require(url.protocol == "https" && url.host.isNotBlank()) {
+            "Ethereum RPC endpoint must be a valid HTTPS URL"
+        }
     }
 
     fun broadcast(
@@ -35,16 +32,8 @@ internal class EthereumSepoliaBroadcaster(
         val rawHex = Numeric.toHexString(signedTransaction)
         val expectedHash = "0x" + Numeric.toHexStringNoPrefix(Hash.sha3(signedTransaction)).lowercase()
         executor.execute {
-            var connection: HttpURLConnection? = null
             try {
-                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 10_000
-                    readTimeout = 15_000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
-                }
-                val chainResponse = postRpc(connection, JSONObject()
+                val chainResponse = postRpc(JSONObject()
                     .put("jsonrpc", "2.0")
                     .put("id", 0)
                     .put("method", "eth_chainId")
@@ -52,7 +41,7 @@ internal class EthereumSepoliaBroadcaster(
                 require(parseChainId(chainResponse) == "0xaa36a7") {
                     "Configured RPC endpoint is not Ethereum Sepolia"
                 }
-                val sendResponse = postRpc(connection, JSONObject()
+                val sendResponse = postRpc(JSONObject()
                     .put("jsonrpc", "2.0")
                     .put("id", 1)
                     .put("method", "eth_sendRawTransaction")
@@ -64,19 +53,27 @@ internal class EthereumSepoliaBroadcaster(
                 onResult(returnedHash)
             } catch (failure: Exception) {
                 onError(failure.message ?: "Sepolia broadcast failed")
-            } finally {
-                connection?.disconnect()
             }
         }
     }
 
-    private fun postRpc(connection: HttpURLConnection, request: JSONObject): String {
-        connection.outputStream.use { it.write(request.toString().toByteArray(Charsets.UTF_8)) }
-        val code = connection.responseCode
-        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val response = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
-        require(code in 200..299) { "Ethereum RPC returned HTTP $code" }
-        return response
+    private fun postRpc(request: JSONObject): String {
+        val connection = URL(endpoint).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 15_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(request.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val response = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+            require(code in 200..299) { "Ethereum RPC returned HTTP $code" }
+            return response
+        } finally {
+            connection.disconnect()
+        }
     }
 
     internal fun parseChainId(response: String): String {
