@@ -242,19 +242,19 @@ $("sendTron").onclick=async()=>{
       post("/wallet/getchainparameters",{})
     ]);
     if(!account.address)throw new Error("Sender account is not active on TRON Nile. Fund it with testnet TRX first.");
-    const balance=BigInt(account.balance||0);
+    const tronInteger=window.coinNovaTronGuards.parseSafeTronNodeInteger;
+    const balance=BigInt(tronInteger(account.balance??0,"TRON sender balance"));
     if(!recipientAccount.address)throw new Error("Recipient account is not activated on TRON Nile. Activate it first to avoid an unpriced account-creation fee.");
     if(balance<amountSun)throw new Error("Insufficient TRX balance for this amount.");
-    const feeParameter=parameters.chainParameter?.find(p=>p.key==="getTransactionFee")?.value;
-    if(!Number.isSafeInteger(feeParameter)||feeParameter<0)throw new Error("Could not safely read the current TRON bandwidth fee. Transfer cancelled.");
+    const feeParameter=tronInteger(parameters.chainParameter?.find(p=>p.key==="getTransactionFee")?.value,"TRON bandwidth fee parameter");
+    const freeRemaining=Math.max(0,tronInteger(resources.freeNetLimit??0,"TRON free bandwidth limit")-tronInteger(resources.freeNetUsed??0,"TRON free bandwidth used"));
+    const stakedRemaining=Math.max(0,tronInteger(resources.NetLimit??0,"TRON staked bandwidth limit")-tronInteger(resources.NetUsed??0,"TRON staked bandwidth used"));
     const unsigned=await post("/wallet/createtransaction",{owner_address:from,to_address:to,amount:Number(amountSun),visible:true});
     const expected={from,to,amountSun,nowMs:Date.now()};
     const checked=window.coinNovaTronGuards.validateTronUnsignedTransfer(unsigned,expected);
     if(typeof unsigned.raw_data_hex!=="string"||! /^(?:[0-9a-f]{2})+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
     const computedTxID=hex(sha256(Uint8Array.from(unsigned.raw_data_hex.match(/.{2}/g),b=>parseInt(b,16))));
     if(computedTxID.toLowerCase()!==checked.txID)throw new Error("Transaction ID does not match the unsigned transaction bytes.");
-    const freeRemaining=Math.max(0,(resources.freeNetLimit||0)-(resources.freeNetUsed||0));
-    const stakedRemaining=Math.max(0,(resources.NetLimit||0)-(resources.NetUsed||0));
     const estimatedBytes=Math.ceil(unsigned.raw_data_hex.length/2)+100;
     const bandwidthShortfall=Math.max(0,estimatedBytes-freeRemaining-stakedRemaining);
     const feeReserve=BigInt(bandwidthShortfall)*BigInt(feeParameter);
