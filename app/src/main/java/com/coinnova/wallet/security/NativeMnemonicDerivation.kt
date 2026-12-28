@@ -60,7 +60,11 @@ internal object NativeMnemonicDerivation {
         derivationPath: String = "m/44'/60'/0'/0/0"
     ): String {
         val node = deriveNode(mnemonic, passphrase, derivationPath)
-        return Keys.toChecksumAddress(Keys.getAddress(node.privateKey))
+        // Keys.getAddress(BigInteger) interprets its argument as a public key,
+        // not a private scalar. Build the EC key pair first so the address is
+        // derived from the corresponding uncompressed public key.
+        val keyPair = org.web3j.crypto.ECKeyPair.create(node.privateKey)
+        return Keys.toChecksumAddress(Keys.getAddress(keyPair))
     }
 
     /**
