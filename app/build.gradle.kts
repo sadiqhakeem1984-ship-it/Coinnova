@@ -31,6 +31,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     // Established BIP-39 mnemonic and BIP-32 hierarchical key derivation.
     implementation("org.web3j:crypto:4.12.3")
+    // Official Java SDK for native TRON transaction construction and signing.
+    implementation("io.github.tronprotocol:trident:1.0.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
