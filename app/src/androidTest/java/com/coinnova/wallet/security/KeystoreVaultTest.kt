@@ -114,6 +114,29 @@ class KeystoreVaultTest {
         }
     }
 
+    @Test fun unknownEnvelopeVersionIsRejected() {
+        vault.saveSecret(byteArrayOf(5, 4, 3, 2, 1))
+        val payloadFile = File(directory, "wallet-secret-test-wallet.v1")
+        val payload = payloadFile.readBytes()
+        payload[0] = 2
+        payloadFile.writeBytes(payload)
+        try {
+            vault.loadSecret()
+            throw AssertionError("Unknown envelope versions must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Versioned storage must fail closed for unknown formats.
+        }
+    }
+
+    @Test fun emptySecretIsRejected() {
+        try {
+            vault.saveSecret(byteArrayOf())
+            throw AssertionError("Empty secret must not be stored")
+        } catch (_: IllegalArgumentException) {
+            // Empty secret payloads are never valid wallet secrets.
+        }
+    }
+
     @Test fun missingSecretReturnsNull() {
         assertNull(vault.loadSecret())
     }
