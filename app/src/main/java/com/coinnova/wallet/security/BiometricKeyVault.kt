@@ -2,6 +2,7 @@ package com.coinnova.wallet.security
 
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -41,7 +42,11 @@ internal class BiometricKeyVault(private val walletId: String) {
     @Throws(GeneralSecurityException::class)
     fun newEncryptionCipher(): Cipher {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        try {
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        } catch (failure: KeyPermanentlyInvalidatedException) {
+            throw WalletKeyInvalidatedException(failure)
+        }
         return cipher
     }
 
@@ -49,7 +54,11 @@ internal class BiometricKeyVault(private val walletId: String) {
     fun newDecryptionCipher(iv: ByteArray): Cipher {
         require(iv.size == GCM_IV_BYTES) { "Invalid AES-GCM IV" }
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
+        try {
+            cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
+        } catch (failure: KeyPermanentlyInvalidatedException) {
+            throw WalletKeyInvalidatedException(failure)
+        }
         return cipher
     }
 
