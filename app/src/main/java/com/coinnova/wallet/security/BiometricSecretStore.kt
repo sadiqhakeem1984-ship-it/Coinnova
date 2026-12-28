@@ -1,0 +1,162 @@
+package com.coinnova.wallet.security
+
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
+import android.util.AtomicFile
+import java.io.File
+import java.io.IOException
+import java.security.GeneralSecurityException
+import javax.crypto.Cipher
+
+/**
+ * Biometric-gated encrypted record store. This is a separate store and does
+ * not migrate or replace existing KeystoreVault records.
+ *
+ * Secret bytes are delivered only to trusted native callbacks after the
+ * CryptoObject prompt succeeds. Never pass callbacks or returned bytes to JS.
+ */
+internal class BiometricSecretStore(
+    private val directory: File,
+    private val walletId: String,
+    private val keyVault: BiometricKeyVault = BiometricKeyVault(walletId)
+) {
+    init {
+        require(walletId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Invalid wallet identifier" }
+        require(directory.exists() || directory.mkdirs()) { "Unable to create secure storage directory" }
+    }
+
+    private val file = AtomicFile(File(directory, "biometric-wallet-$walletId.v1"))
+    private val aad = "CoinNova|biometric-wallet|v1|$walletId".toByteArray(Charsets.UTF_8)
+
+    fun canAuthenticate(activity: FragmentActivity): Int = keyVault.canAuthenticate(activity)
+
+    @Throws(GeneralSecurityException::class)
+    fun beginSave(
+        activity: FragmentActivity,
+        secret: ByteArray,
+        onSaved: () -> Unit,
+        onError: (Int, CharSequence) -> Unit,
+        onFailed: () -> Unit
+    ): BiometricPrompt {
+        require(secret.isNotEmpty()) { "Secret must not be empty" }
+        require(secret.size <= MAX_SECRET_BYTES) { "Secret is too large" }
+        val cipher = keyVault.newEncryptionCipher()
+        return keyVault.authenticateCipher(
+            activity = activity,
+            cipher = cipher,
+            title = "Protect CoinNova wallet",
+            subtitle = "Authenticate to encrypt this wallet on this device",
+            onAuthenticated = { authenticated ->
+                try {
+                    authenticated.updateAAD(aad)
+                    val encrypted = authenticated.doFinal(secret)
+                    val iv = authenticated.iv
+                    try {
+                        require(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
+                        val payload = ByteArray(1 + iv.size + encrypted.size)
+                        payload[0] = FORMAT_VERSION
+                        System.arraycopy(iv, 0, payload, 1, iv.size)
+                        System.arraycopy(encrypted, 0, payload, 1 + iv.size, encrypted.size)
+                        writeAtomically(payload)
+                        payload.fill(0)
+                        onSaved()
+                    } finally {
+                        encrypted.fill(0)
+                        iv.fill(0)
+                    }
+                } catch (failure: Exception) {
+                    onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet encryption failed")
+                }
+            },
+            onError = onError,
+            onFailed = onFailed
+        )
+    }
+
+    fun beginLoad(
+        activity: FragmentActivity,
+        onLoaded: (ByteArray) -> Unit,
+        onError: (Int, CharSequence) -> Unit,
+        onFailed: () -> Unit
+    ): BiometricPrompt {
+        val payload = readPayload()
+        val iv = payload.copyOfRange(1, 1 + GCM_IV_BYTES)
+        val ciphertext = payload.copyOfRange(1 + GCM_IV_BYTES, payload.size)
+        return try {
+            val cipher = keyVault.newDecryptionCipher(iv)
+            keyVault.authenticateCipher(
+                activity = activity,
+                cipher = cipher,
+                title = "Unlock CoinNova wallet",
+                subtitle = "Authenticate to decrypt this wallet on this device",
+                onAuthenticated = { authenticated ->
+                    try {
+                        authenticated.updateAAD(aad)
+                        val secret = authenticated.doFinal(ciphertext)
+                        onLoaded(secret)
+                    } catch (failure: Exception) {
+                        onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet decryption failed")
+                    } finally {
+                        payload.fill(0)
+                        iv.fill(0)
+                        ciphertext.fill(0)
+                    }
+                },
+                onError = { code, message ->
+                    payload.fill(0)
+                    iv.fill(0)
+                    ciphertext.fill(0)
+                    onError(code, message)
+                },
+                onFailed = onFailed
+            )
+        } catch (failure: Exception) {
+            payload.fill(0)
+            iv.fill(0)
+            ciphertext.fill(0)
+            throw failure
+        }
+    }
+
+    @Throws(IOException::class)
+    fun delete() {
+        file.delete()
+        keyVault.deleteKey()
+    }
+
+    private fun readPayload(): ByteArray {
+        require(file.baseFile.exists()) { "Biometric wallet does not exist" }
+        val length = file.baseFile.length()
+        require(length in MIN_PAYLOAD_BYTES.toLong()..MAX_PAYLOAD_BYTES.toLong()) {
+            "Biometric wallet data size is invalid"
+        }
+        val payload = file.openRead().use { it.readBytes() }
+        require(payload.size.toLong() == length) { "Biometric wallet data changed while being read" }
+        require(payload.size >= MIN_PAYLOAD_BYTES && payload[0] == FORMAT_VERSION) {
+            "Biometric wallet data is malformed or unsupported"
+        }
+        return payload
+    }
+
+    private fun writeAtomically(payload: ByteArray) {
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = file.startWrite()
+            output.write(payload)
+            output.fd.sync()
+            file.finishWrite(output)
+        } catch (failure: Exception) {
+            if (output != null) file.failWrite(output)
+            throw failure
+        }
+    }
+
+    private companion object {
+        const val FORMAT_VERSION: Byte = 1
+        const val GCM_IV_BYTES = 12
+        const val GCM_TAG_BYTES = 16
+        const val MAX_SECRET_BYTES = 16 * 1024
+        const val MIN_PAYLOAD_BYTES = 1 + GCM_IV_BYTES + GCM_TAG_BYTES
+        const val MAX_PAYLOAD_BYTES = MIN_PAYLOAD_BYTES + MAX_SECRET_BYTES
+    }
+}
