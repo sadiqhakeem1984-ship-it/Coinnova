@@ -252,6 +252,9 @@ $("sendTron").onclick=async()=>{
     const unsigned=await post("/wallet/createtransaction",{owner_address:from,to_address:to,amount:Number(amountSun),visible:true});
     const expected={from,to,amountSun,nowMs:Date.now()};
     const checked=window.coinNovaTronGuards.validateTronUnsignedTransfer(unsigned,expected);
+    // Bind later solidified confirmation to this exact transaction, not merely
+    // another transfer with the same sender, recipient, and amount.
+    expected.txID=checked.txID;
     if(typeof unsigned.raw_data_hex!=="string"||! /^(?:[0-9a-f]{2})+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
     const computedTxID=hex(sha256(Uint8Array.from(unsigned.raw_data_hex.match(/.{2}/g),b=>parseInt(b,16))));
     if(computedTxID.toLowerCase()!==checked.txID)throw new Error("Transaction ID does not match the unsigned transaction bytes.");
