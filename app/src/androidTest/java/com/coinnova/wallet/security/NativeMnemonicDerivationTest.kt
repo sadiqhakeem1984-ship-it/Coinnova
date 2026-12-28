@@ -66,10 +66,9 @@ class NativeMnemonicDerivationTest {
     }
 
     @Test fun bip39AndBip32DerivePublishedFirstEthereumAccountAddress() {
-        val node = NativeMnemonicDerivation.deriveNode(validVector, "", "m/44'/60'/0'/0/0")
         assertEquals(
-            "9858effd232b4033e47d90003d41ec34ecaeda94",
-            org.web3j.crypto.Keys.getAddress(node.privateKey).lowercase()
+            "0x9858EfFD232B4033E47d90003D41EC34EcaEda94",
+            NativeMnemonicDerivation.deriveEthereumAddress(validVector)
         )
     }
 
