@@ -48,6 +48,12 @@ test("accepts only matching unsigned native TRX transaction", () => {
   assert.deepEqual(validateTronUnsignedTransfer(transaction(), expected), {
     txID: txid, expiration: nowMs + 60_000, amountSun: 2_500_000n
   });
+  assert.throws(() => validateTronUnsignedTransfer(transaction({ txID: "cd".repeat(32) }), {
+    ...expected, txID: txid
+  }), /does not match the original broadcast transaction/);
+  assert.throws(() => validateTronUnsignedTransfer(transaction(), {
+    ...expected, txID: "not-a-transaction-id"
+  }), /does not match the original broadcast transaction/);
   assert.throws(() => validateTronUnsignedTransfer(transaction({
     raw_data: { expiration: nowMs + 60_000, contract: [{ type: "TriggerSmartContract", parameter: { value: {} } }] }
   }), expected), /not exactly one native TRX transfer/);
