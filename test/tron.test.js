@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  parseTrxSun, isBase58TronAddress, validateTronUnsignedTransfer,
+  parseTrxSun, isBase58TronAddress, parseSafeTronNodeInteger, validateTronUnsignedTransfer,
   validateTronBroadcastResponse, validateTronSolidifiedTransfer
 } = require("../lib/tron");
 
@@ -33,6 +33,15 @@ test("checks Base58 TRON address shape", () => {
   assert.equal(isBase58TronAddress(from), true);
   assert.equal(isBase58TronAddress("0x1234"), false);
   assert.equal(isBase58TronAddress("T0" + "a".repeat(33)), false);
+});
+
+test("rejects unsafe or malformed numeric values from TRON node APIs", () => {
+  assert.equal(parseSafeTronNodeInteger(12_345, "balance"), 12_345);
+  assert.equal(parseSafeTronNodeInteger(0, "balance"), 0);
+  assert.throws(() => parseSafeTronNodeInteger(Number.MAX_SAFE_INTEGER + 1, "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger(-1, "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger("123", "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger(NaN, "balance"), /safe integer range/);
 });
 
 test("accepts only matching unsigned native TRX transaction", () => {
