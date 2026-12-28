@@ -15,9 +15,9 @@ import com.coinnova.wallet.security.BiometricSecretStore
 import com.coinnova.wallet.security.TestnetWalletProvisioner
 
 /**
- * Test-only native screen for biometric storage and recovery-import smoke tests.
- * The biometric record uses a synthetic marker; recovery import accepts published
- * BIP-39 test vectors only, never a real wallet phrase or funds.
+ * Test-only native setup screen for independent Sepolia and TRON Nile wallets.
+ * Recovery material stays in native code and is encrypted behind Android Keystore
+ * strong-biometric authentication. Never use real funds in this test build.
  */
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
