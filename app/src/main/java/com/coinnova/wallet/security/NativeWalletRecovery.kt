@@ -27,9 +27,9 @@ internal class NativeWalletRecovery(private val vault: KeystoreVault) {
         recoveryPhrase: CharArray,
         replaceExisting: Boolean = false
     ): String {
-        require(recoveryPhrase.isNotEmpty()) { "Recovery phrase is empty" }
-        val phraseString = String(recoveryPhrase)
         try {
+            require(recoveryPhrase.isNotEmpty()) { "Recovery phrase is empty" }
+            val phraseString = String(recoveryPhrase)
             return importEthereumPhrase(phraseString, replaceExisting)
         } finally {
             recoveryPhrase.fill('\u0000')
