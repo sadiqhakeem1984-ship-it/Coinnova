@@ -1,0 +1,132 @@
+package com.coinnova.wallet.security
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.system.ErrnoException
+import android.util.AtomicFile
+import java.io.File
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.KeyStore
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Native-only encrypted secret storage.
+ *
+ * Call only from trusted native wallet code. Never expose loadSecret() or raw secret bytes
+ * through a JavaScript/WebView bridge. This class deliberately provides no signing API.
+ */
+internal class KeystoreVault(noBackupDirectory: File) {
+    private val file = AtomicFile(File(noBackupDirectory, DATA_FILE))
+    private val keyAlias = KEY_ALIAS
+
+    @Synchronized
+    @Throws(IOException::class, GeneralSecurityException::class)
+    fun saveSecret(secret: ByteArray) {
+        require(secret.isNotEmpty()) { "Secret must not be empty" }
+        require(secret.size <= MAX_SECRET_BYTES) { "Secret is too large" }
+
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD(AAD)
+        val encrypted = cipher.doFinal(secret)
+        val iv = cipher.iv
+        check(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
+
+        val payload = ByteArray(1 + iv.size + encrypted.size)
+        payload[0] = FORMAT_VERSION
+        System.arraycopy(iv, 0, payload, 1, iv.size)
+        System.arraycopy(encrypted, 0, payload, 1 + iv.size, encrypted.size)
+
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = file.startWrite()
+            output.write(payload)
+            output.fd.sync()
+            file.finishWrite(output)
+        } catch (failure: Exception) {
+            if (output != null) file.failWrite(output)
+            throw failure
+        } finally {
+            payload.fill(0)
+            encrypted.fill(0)
+        }
+    }
+
+    @Synchronized
+    @Throws(IOException::class, GeneralSecurityException::class)
+    fun loadSecret(): ByteArray? {
+        if (!file.baseFile.exists()) return null
+        val payload = file.openRead().use { it.readBytes() }
+        try {
+            require(payload.size >= 1 + GCM_IV_BYTES + GCM_TAG_BYTES) { "Vault data is truncated" }
+            require(payload[0] == FORMAT_VERSION) { "Unsupported vault format" }
+            val iv = payload.copyOfRange(1, 1 + GCM_IV_BYTES)
+            val ciphertext = payload.copyOfRange(1 + GCM_IV_BYTES, payload.size)
+            try {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
+                cipher.updateAAD(AAD)
+                return cipher.doFinal(ciphertext)
+            } finally {
+                iv.fill(0)
+                ciphertext.fill(0)
+            }
+        } finally {
+            payload.fill(0)
+        }
+    }
+
+    @Synchronized
+    @Throws(IOException::class, GeneralSecurityException::class)
+    fun deleteSecret() {
+        file.delete()
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+        keyStore.load(null)
+        if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+        keyStore.load(null)
+        return keyStore.getKey(keyAlias, null) as? SecretKey
+            ?: throw GeneralSecurityException("Wallet encryption key is missing; recovery is required")
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+        keyStore.load(null)
+        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
+
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                keyAlias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setKeySize(256)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .setUserAuthenticationRequired(false)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private companion object {
+        const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        const val KEY_ALIAS = "coinnova.wallet.secret.v1"
+        const val DATA_FILE = "wallet-secret.v1"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val FORMAT_VERSION: Byte = 1
+        const val GCM_IV_BYTES = 12
+        const val GCM_TAG_BYTES = 16
+        const val MAX_SECRET_BYTES = 16 * 1024
+        val AAD = "CoinNova|wallet-secret|v1".toByteArray(Charsets.UTF_8)
+    }
+}
