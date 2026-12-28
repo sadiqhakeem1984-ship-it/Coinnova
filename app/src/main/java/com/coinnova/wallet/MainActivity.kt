@@ -5,6 +5,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
 
@@ -15,6 +16,7 @@ import com.coinnova.wallet.security.BiometricSecretStore
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
     private lateinit var status: TextView
+    private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
         .toByteArray(Charsets.UTF_8)
@@ -67,8 +69,18 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        // Cancel an in-flight CryptoObject prompt so its callbacks can release
+        // pending secret buffers instead of leaving them captured by a dead screen.
+        activePrompt?.cancelAuthentication()
+        activePrompt = null
         demoSecret.fill(0)
         super.onDestroy()
+    }
+
+    private fun showStatusIfActive(message: String) {
+        if (!isFinishing && !isDestroyed && ::status.isInitialized) {
+            status.text = message
+        }
     }
 
     private fun showStorageFailure(failure: Exception) {
@@ -103,14 +115,24 @@ class MainActivity : FragmentActivity() {
         }
         val input = demoSecret.copyOf()
         try {
-            store.beginSave(
+            activePrompt = store.beginSave(
                 activity = this,
                 secret = input,
-                onSaved = { status.text = "Demo record encrypted and saved after biometric approval." },
-                onError = { _, message -> status.text = "Biometric save failed: $message" },
-                onFailed = { status.text = "Biometric not recognized. You can try again." }
+                onSaved = {
+                    activePrompt = null
+                    showStatusIfActive("Demo record encrypted and saved after biometric approval.")
+                },
+                onError = { _, message ->
+                    activePrompt = null
+                    showStatusIfActive("Biometric save failed: $message")
+                },
+                onFailed = {
+                    activePrompt = null
+                    showStatusIfActive("Biometric not recognized. You can try again.")
+                }
             )
         } catch (failure: Exception) {
+            activePrompt = null
             showStorageFailure(failure)
         } finally {
             input.fill(0)
@@ -123,19 +145,29 @@ class MainActivity : FragmentActivity() {
             return
         }
         try {
-            store.beginLoad(
+            activePrompt = store.beginLoad(
                 activity = this,
                 onLoaded = { unlocked ->
-                    status.text = if (unlocked.contentEquals(demoSecret)) {
-                        "Biometric unlock verified. Demo secret matched; bytes cleared."
-                    } else {
-                        "Biometric unlock returned unexpected demo data."
-                    }
+                    activePrompt = null
+                    showStatusIfActive(
+                        if (unlocked.contentEquals(demoSecret)) {
+                            "Biometric unlock verified. Demo secret matched; bytes cleared."
+                        } else {
+                            "Biometric unlock returned unexpected demo data."
+                        }
+                    )
                 },
-                onError = { _, message -> status.text = "Biometric unlock failed: $message" },
-                onFailed = { status.text = "Biometric not recognized. You can try again." }
+                onError = { _, message ->
+                    activePrompt = null
+                    showStatusIfActive("Biometric unlock failed: $message")
+                },
+                onFailed = {
+                    activePrompt = null
+                    showStatusIfActive("Biometric not recognized. You can try again.")
+                }
             )
         } catch (failure: Exception) {
+            activePrompt = null
             showStorageFailure(failure)
         }
     }
