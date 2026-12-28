@@ -148,7 +148,7 @@ internal class TestnetWalletProvisioner(
         val normalized = Normalizer.normalize(input, Normalizer.Form.NFKD)
             .trim().lowercase(Locale.ROOT)
         val words = normalized.split(Regex("\\s+"))
-        require(words.size == 12 && words.none { it.isBlank() }) {
+        require(words.size in setOf(12, 15, 18, 21, 24) && words.none { it.isBlank() }) {
             "A valid 12-word BIP-39 recovery phrase is required"
         }
         return words.joinToString(" ")
