@@ -179,7 +179,7 @@ button:disabled{opacity:.45}
 <p class="muted small">Derived locally from this wallet after unlock. Only public addresses are displayed; recovery words and private keys are never sent to a server.</p>
 <label>Bitcoin Signet · BTC test address</label><div id="btcAddress" class="address-value"></div><button id="copyBtc" class="secondary" style="width:100%;margin-top:8px">Copy BTC address</button>
 <label>Tron Nile · TRX test address</label><div id="tronAddress" class="address-value"></div><button id="copyTron" class="secondary" style="width:100%;margin-top:8px">Copy TRX address</button>
-<div class="notice" style="margin-top:14px">BTC Signet and TRON Nile balances and recent activity are shown in the read-only panel below. Transfers are not enabled. Do not send real BTC or TRX to these testnet addresses.</div>
+<div class="notice" style="margin-top:14px">Bitcoin Signet test transfers are enabled separately below. TRON Nile transfers remain disabled. Never send real BTC or TRX mainnet funds to testnet addresses.</div>
 </div>
 
 <div class="card" id="multiChainActivity">
@@ -194,9 +194,16 @@ button:disabled{opacity:.45}
 </div>
 <p class="small muted" style="margin-top:12px">Read-only testnet data from public explorers. Explorer availability and rate limits may affect refresh. Sending is not enabled for BTC or TRX.</p>
 </div>
+<div class="card"><h2>Send Bitcoin Signet test BTC</h2>
+<p class="small muted">Testnet only. This sends real Signet transactions, but Signet coins have no intended monetary value. Confirm every detail before approving.</p>
+<label for="btcSendTo">Recipient Signet address</label><input id="btcSendTo" autocomplete="off" placeholder="tb1q…">
+<label for="btcSendAmount">Amount (BTC)</label><input id="btcSendAmount" inputmode="decimal" placeholder="0.00001000">
+<label for="btcFeeRate">Maximum target fee rate (sat/vB)</label><input id="btcFeeRate" type="number" min="1" max="100" step="1" value="2">
+<button id="sendBtc" style="width:100%;margin-top:14px">Review & send BTC Signet</button>
+<p class="small muted">Uses confirmed UTXOs only, checks previous-output scripts and values, signs locally on this device, and broadcasts only after confirmation.</p></div>
 <div class="card"><h2>Send test crypto</h2><label for="to">Recipient address</label><input id="to" placeholder="0x..." autocomplete="off"><label for="amount">Amount</label><input id="amount" type="number" min="0" step="any" placeholder="0.001"><button id="send" style="width:100%;margin-top:14px">Review & send</button><p class="small muted">Only native testnet coin transfers are enabled on the selected EVM network. Check the network and address carefully.</p></div>
 <div class="card"><h2>Receive</h2><p class="muted">Share this public EVM address to receive testnet funds.</p><div id="receiveAddress" class="phrase small"></div><button id="copyReceive" class="secondary" style="width:100%;margin-top:10px">Copy receive address</button></div>
 <div class="card"><h2>Token support status</h2><p>USDT ERC-20 (Sepolia), TRC-20 (Tron Nile) and BEP-20 (BNB testnet): disabled pending official test-token contract verification and end-to-end tests.</p><p class="muted small">No token balance or transfer is simulated. A token ticker alone is not proof of a genuine token contract.</p></div>
 </section>
 <footer class="small muted" style="text-align:center;padding:18px">CoinNova © 2026 · Never share your recovery phrase or password.</footer>
-</main><script src="./lib/amounts.js"></script><script type="module" src="./wallet.js"></script></body></html>
+</main><script src="./lib/amounts.js"></script><script src="./lib/bitcoin.js"></script><script type="module" src="./wallet.js"></script></body></html>
