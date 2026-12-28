@@ -177,12 +177,12 @@ internal class BiometricSecretStore(
     }
 
     @Throws(IOException::class)
-    fun delete() {
+    fun delete() = synchronized(STORE_FILE_LOCK) {
         file.delete()
         keyVault.deleteKey()
     }
 
-    private fun readPayload(): ByteArray {
+    private fun readPayload(): ByteArray = synchronized(STORE_FILE_LOCK) {
         require(file.baseFile.exists()) { "Biometric wallet does not exist" }
         val length = file.baseFile.length()
         require(length in MIN_PAYLOAD_BYTES.toLong()..MAX_PAYLOAD_BYTES.toLong()) {
@@ -192,14 +192,14 @@ internal class BiometricSecretStore(
         try {
             require(payload.size.toLong() == length) { "Biometric wallet data changed while being read" }
             validateBiometricEnvelope(payload)
-            return payload
+            payload
         } catch (failure: Exception) {
             payload.fill(0)
             throw failure
         }
     }
 
-    private fun writeAtomically(payload: ByteArray) {
+    private fun writeAtomically(payload: ByteArray) = synchronized(STORE_FILE_LOCK) {
         var output: java.io.FileOutputStream? = null
         try {
             output = file.startWrite()
@@ -219,6 +219,8 @@ internal class BiometricSecretStore(
     }
 
     private companion object {
+        // AtomicFile operations for a wallet must serialize across store instances.
+        val STORE_FILE_LOCK = Any()
         const val FORMAT_VERSION: Byte = BIOMETRIC_FORMAT_VERSION
         const val GCM_IV_BYTES = BIOMETRIC_GCM_IV_BYTES
         const val MAX_SECRET_BYTES = BIOMETRIC_MAX_SECRET_BYTES
