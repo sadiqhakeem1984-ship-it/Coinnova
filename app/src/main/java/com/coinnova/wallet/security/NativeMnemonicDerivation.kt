@@ -35,20 +35,27 @@ internal object NativeMnemonicDerivation {
         passphrase: String = "",
         derivationPath: String = "m/44'/60'/0'/0/0"
     ): Bip32ECKeyPair {
-        val normalized = normalizeMnemonic(mnemonic)
-            ?: throw IllegalArgumentException("Recovery phrase format is invalid")
-        require(MnemonicUtils.validateMnemonic(normalized)) {
-            "Recovery phrase checksum is invalid"
-        }
-
-        val normalizedPassphrase = Normalizer.normalize(passphrase, Normalizer.Form.NFKD)
-        val seed = MnemonicUtils.generateSeed(normalized, normalizedPassphrase)
+        val seed = deriveSeed(mnemonic, passphrase)
         try {
             val master = Bip32ECKeyPair.generateKeyPair(seed)
             return Bip32ECKeyPair.deriveKeyPair(master, parsePath(derivationPath))
         } finally {
             seed.fill(0)
         }
+    }
+
+    /**
+     * Returns sensitive BIP-39 seed bytes for trusted native callers only.
+     * The caller must clear the returned array as soon as it is no longer needed.
+     */
+    internal fun deriveSeed(mnemonic: String, passphrase: String = ""): ByteArray {
+        val normalized = normalizeMnemonic(mnemonic)
+            ?: throw IllegalArgumentException("Recovery phrase format is invalid")
+        require(MnemonicUtils.validateMnemonic(normalized)) {
+            "Recovery phrase checksum is invalid"
+        }
+        val normalizedPassphrase = Normalizer.normalize(passphrase, Normalizer.Form.NFKD)
+        return MnemonicUtils.generateSeed(normalized, normalizedPassphrase)
     }
 
     internal fun parsePath(path: String): IntArray {
