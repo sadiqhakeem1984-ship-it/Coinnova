@@ -56,7 +56,13 @@ internal class BiometricSecretStore(
     ): BiometricPrompt {
         require(secret.isNotEmpty()) { "Secret must not be empty" }
         require(secret.size <= MAX_SECRET_BYTES) { "Secret is too large" }
-        val cipher = keyVault.newEncryptionCipher()
+        val pendingSecret = secret.copyOf()
+        val cipher = try {
+            keyVault.newEncryptionCipher()
+        } catch (failure: Exception) {
+            pendingSecret.fill(0)
+            throw failure
+        }
         return keyVault.authenticateCipher(
             activity = activity,
             cipher = cipher,
@@ -65,7 +71,7 @@ internal class BiometricSecretStore(
             onAuthenticated = { authenticated ->
                 try {
                     authenticated.updateAAD(aad)
-                    val encrypted = authenticated.doFinal(secret)
+                    val encrypted = authenticated.doFinal(pendingSecret)
                     val iv = authenticated.iv
                     try {
                         require(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
@@ -82,12 +88,17 @@ internal class BiometricSecretStore(
                     } finally {
                         encrypted.fill(0)
                         iv.fill(0)
+                        pendingSecret.fill(0)
                     }
                 } catch (failure: Exception) {
+                    pendingSecret.fill(0)
                     onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet encryption failed")
                 }
             },
-            onError = onError,
+            onError = { code, message ->
+                pendingSecret.fill(0)
+                onError(code, message)
+            },
             onFailed = onFailed
         )
     }
@@ -112,7 +123,12 @@ internal class BiometricSecretStore(
                     try {
                         authenticated.updateAAD(aad)
                         val secret = authenticated.doFinal(ciphertext)
-                        onLoaded(secret)
+                        try {
+                            // The byte array is valid only during this trusted native callback.
+                            onLoaded(secret)
+                        } finally {
+                            secret.fill(0)
+                        }
                     } catch (failure: Exception) {
                         onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet decryption failed")
                     } finally {
