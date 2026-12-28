@@ -10,7 +10,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
-import com.coinnova.wallet.security.NativeRecoveryImport
+import com.coinnova.wallet.security.KeystoreVault
+import com.coinnova.wallet.security.NativeWalletRecovery
 
 /**
  * Native-only biometric integration smoke screen.
@@ -19,7 +20,7 @@ import com.coinnova.wallet.security.NativeRecoveryImport
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
     private lateinit var status: TextView
-    private lateinit var recoveryImport: NativeRecoveryImport
+    private lateinit var recoveryImport: NativeWalletRecovery
     private var importInProgress = false
     private var activePrompt: BiometricPrompt? = null
 
@@ -29,7 +30,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
-        recoveryImport = NativeRecoveryImport(noBackupFilesDir)
+        recoveryImport = NativeWalletRecovery(KeystoreVault(noBackupFilesDir, "primary"))
         status = TextView(this).apply {
             textSize = 16f
             text = "Checking strong biometric availability…"
@@ -61,7 +62,7 @@ class MainActivity : FragmentActivity() {
                 showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
                 Thread {
                     try {
-                        val address = recoveryImport.importPhrase(phrase)
+                        val address = recoveryImport.importEthereumPhrase(phrase)
                         runOnUiThread {
                             importInProgress = false
                             showStatusIfActive("Recovery phrase imported securely. Ethereum address: $address")
