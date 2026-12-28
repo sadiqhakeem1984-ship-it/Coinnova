@@ -19,8 +19,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
 /**
- * Native-only biometric integration smoke screen.
- * Uses a synthetic marker, never a real mnemonic/private key.
+ * Test-only native screen for biometric storage and recovery-import smoke tests.
+ * The biometric record uses a synthetic marker; recovery import accepts published
+ * BIP-39 test vectors only, never a real wallet phrase or funds.
  */
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
@@ -80,7 +81,16 @@ class MainActivity : FragmentActivity() {
                     try {
                         val phraseForWorker = pendingRecoveryPhrase.claim(phrase)
                             ?: throw java.util.concurrent.CancellationException("Recovery import cancelled")
-                        val address = recoveryImport.importEthereumPhrase(phraseForWorker)
+                        val address = try {
+                            if (Thread.currentThread().isInterrupted) {
+                                throw java.util.concurrent.CancellationException("Recovery import cancelled")
+                            }
+                            recoveryImport.importEthereumPhrase(phraseForWorker)
+                        } finally {
+                            // NativeWalletRecovery also clears this buffer; this outer
+                            // finally covers cancellation before that call begins.
+                            phraseForWorker.fill('\u0000')
+                        }
                         runOnUiThread {
                             importInProgress = false
                             showStatusIfActive("Recovery phrase imported securely. Ethereum address: $address")
