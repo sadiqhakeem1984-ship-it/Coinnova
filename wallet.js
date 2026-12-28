@@ -239,7 +239,7 @@ $("send").onclick=async()=>{
     const estimatedFee=gasLimit*feePerGas;
     if(balance<value+estimatedFee)throw new Error("Insufficient balance for amount plus estimated network fee.");
     const feeText=ethers.formatEther(estimatedFee)+" "+n.symbol;
-    if(!confirm("Review testnet transfer\\n\\nNetwork: "+n.label+" (chain ID "+n.chainId+")\\nTo: "+to+"\\nAmount: "+amount+" "+n.symbol+"\\nEstimated network fee: "+feeText+"\\n\\nOnly continue if the network and address are correct. This transaction cannot be reversed."))return;
+    if(!confirm("Review testnet transfer\n\nNetwork: "+n.label+" (chain ID "+n.chainId+")\nTo: "+to+"\nAmount: "+amount+" "+n.symbol+"\nEstimated network fee: "+feeText+"\n\nOnly continue if the network and address are correct. This transaction cannot be reversed."))return;
     status("Signing and submitting transaction…");
     const signer=new ethers.Wallet(activeWallet.privateKey,p);
     const tx=await signer.sendTransaction({...request,gasLimit}); 
@@ -273,7 +273,7 @@ $("prepareRecovery").onclick=async()=>{
     "Contact: "+(contact||"Not provided"),
     "",
     "I am requesting assistance contacting the recipient or relevant platform about a mistaken transfer. I understand that blockchain transfers are generally irreversible and recovery is not guaranteed."
-  ].join("\\n");
+  ].join("\n");
   $("recoveryRequestOutput").value=request;
   show("recoveryRequestOutput",true);
   try{
