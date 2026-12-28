@@ -66,10 +66,9 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             cipher.updateAAD(aad)
             val encrypted = cipher.doFinal(secret)
-            var iv: ByteArray? = null
+            val iv = cipher.iv
             var payload: ByteArray? = null
             try {
-                iv = cipher.iv
                 check(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
 
                 payload = ByteArray(1 + iv.size + encrypted.size)
@@ -96,7 +95,7 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
             } finally {
                 payload?.fill(0)
                 encrypted.fill(0)
-                iv?.fill(0)
+                iv.fill(0)
             }
         }
     }
