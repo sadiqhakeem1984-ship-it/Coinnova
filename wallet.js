@@ -314,7 +314,8 @@ async function refreshMultiChain(){
   const tronTask=(async()=>{
     const base="https://nile.trongrid.io";
     const account=await fetch(base+"/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:tronAddress,visible:true})}).then(r=>{if(!r.ok)throw new Error("TRON Nile node unavailable ("+r.status+").");return r.json();});
-    $("tronBalance").textContent=(Number(account.balance||0)/1000000).toFixed(6)+" TRX";$("homeTronBalance").textContent=$("tronBalance").textContent;syncAssetSummary();
+    const tronBalanceSun=BigInt(window.coinNovaTronGuards.parseSafeTronNodeInteger(account.balance??0,"TRON account balance"));
+    $("tronBalance").textContent=ethers.formatUnits(tronBalanceSun,6)+" TRX";$("homeTronBalance").textContent=$("tronBalance").textContent;syncAssetSummary();
     const history=await fetch(base+"/v1/accounts/"+encodeURIComponent(tronAddress)+"/transactions?limit=8&order_by=block_timestamp,desc").then(r=>{if(!r.ok)throw new Error("TRON history unavailable ("+r.status+").");return r.json();});
     renderHistory("tronHistory",history.data||[],"tron");
   })().catch(e=>{$("tronBalance").textContent="Unavailable";$("homeTronBalance").textContent="Unavailable";$("tronHistory").textContent=e.message;});
