@@ -8,6 +8,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.fragment.app.FragmentActivity
 import java.io.File
 import java.security.KeyStore
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 import org.junit.After
@@ -81,6 +84,31 @@ class BiometricKeyVaultTest {
             assertEquals("Authentication must be required for every use", -1, keyInfo.javaClass.getMethod("getUserAuthenticationValidityDurationSeconds").invoke(keyInfo) as Int)
         }
     }
+    @Test fun concurrentVaultInstancesInitializeSameKeyWithoutAliasRace() {
+        val firstVault = BiometricKeyVault(walletId)
+        val secondVault = BiometricKeyVault(walletId)
+        val executor = Executors.newFixedThreadPool(2)
+        val start = CountDownLatch(1)
+        try {
+            val first = executor.submit<ByteArray> {
+                check(start.await(5, TimeUnit.SECONDS))
+                firstVault.newEncryptionCipher().iv
+            }
+            val second = executor.submit<ByteArray> {
+                check(start.await(5, TimeUnit.SECONDS))
+                secondVault.newEncryptionCipher().iv
+            }
+            start.countDown()
+            val firstIv = first.get(10, TimeUnit.SECONDS)
+            val secondIv = second.get(10, TimeUnit.SECONDS)
+            assertEquals(12, firstIv.size)
+            assertEquals(12, secondIv.size)
+            assertTrue("Each concurrent encryption must receive a fresh IV", !firstIv.contentEquals(secondIv))
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     @Test fun missingBiometricDeviceKeyPreservesEncryptedRecordForRecovery() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File(context.noBackupFilesDir, "biometric-key-vault-test").apply {
