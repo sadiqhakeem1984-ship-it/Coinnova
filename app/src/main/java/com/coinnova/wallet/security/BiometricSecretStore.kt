@@ -15,6 +15,15 @@ import javax.crypto.Cipher
  * Secret bytes are delivered only to trusted native callbacks after the
  * CryptoObject prompt succeeds. Never pass callbacks or returned bytes to JS.
  */
+internal fun validateBiometricEnvelope(payload: ByteArray) {
+    require(payload.size in MIN_PAYLOAD_BYTES..MAX_PAYLOAD_BYTES) {
+        "Biometric wallet data size is invalid"
+    }
+    require(payload[0] == FORMAT_VERSION) {
+        "Biometric wallet data format is unsupported"
+    }
+}
+
 internal class BiometricSecretStore(
     private val directory: File,
     private val walletId: String,
@@ -57,8 +66,11 @@ internal class BiometricSecretStore(
                         payload[0] = FORMAT_VERSION
                         System.arraycopy(iv, 0, payload, 1, iv.size)
                         System.arraycopy(encrypted, 0, payload, 1 + iv.size, encrypted.size)
-                        writeAtomically(payload)
-                        payload.fill(0)
+                        try {
+                            writeAtomically(payload)
+                        } finally {
+                            payload.fill(0)
+                        }
                         onSaved()
                     } finally {
                         encrypted.fill(0)
@@ -131,11 +143,14 @@ internal class BiometricSecretStore(
             "Biometric wallet data size is invalid"
         }
         val payload = file.openRead().use { it.readBytes() }
-        require(payload.size.toLong() == length) { "Biometric wallet data changed while being read" }
-        require(payload.size >= MIN_PAYLOAD_BYTES && payload[0] == FORMAT_VERSION) {
-            "Biometric wallet data is malformed or unsupported"
+        try {
+            require(payload.size.toLong() == length) { "Biometric wallet data changed while being read" }
+            validateBiometricEnvelope(payload)
+            return payload
+        } catch (failure: Exception) {
+            payload.fill(0)
+            throw failure
         }
-        return payload
     }
 
     private fun writeAtomically(payload: ByteArray) {
