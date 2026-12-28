@@ -63,7 +63,8 @@ internal class BiometricSecretStore(
             pendingSecret.fill(0)
             throw failure
         }
-        return keyVault.authenticateCipher(
+        return try {
+            keyVault.authenticateCipher(
             activity = activity,
             cipher = cipher,
             title = "Protect CoinNova wallet",
@@ -100,7 +101,11 @@ internal class BiometricSecretStore(
                 onError(code, message)
             },
             onFailed = onFailed
-        )
+            )
+        } catch (failure: Exception) {
+            pendingSecret.fill(0)
+            throw failure
+        }
     }
 
     fun beginLoad(
