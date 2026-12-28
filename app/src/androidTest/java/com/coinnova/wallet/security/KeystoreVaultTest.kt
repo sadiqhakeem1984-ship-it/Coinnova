@@ -21,7 +21,7 @@ class KeystoreVaultTest {
             deleteRecursively()
             mkdirs()
         }
-        vault = KeystoreVault(directory)
+        vault = KeystoreVault(directory, "test-wallet")
     }
 
     @After fun tearDown() {
@@ -37,7 +37,7 @@ class KeystoreVaultTest {
 
     @Test fun modifiedCiphertextIsRejected() {
         vault.saveSecret(byteArrayOf(9, 8, 7, 6))
-        val payloadFile = File(directory, "wallet-secret.v1")
+        val payloadFile = File(directory, "wallet-secret-test-wallet.v1")
         val tampered = payloadFile.readBytes()
         tampered[tampered.lastIndex] = (tampered.last().toInt() xor 0x01).toByte()
         payloadFile.writeBytes(tampered)
@@ -47,6 +47,42 @@ class KeystoreVaultTest {
             throw AssertionError("Tampered ciphertext must not decrypt")
         } catch (_: javax.crypto.AEADBadTagException) {
             // AES-GCM authentication correctly rejects modified ciphertext.
+        }
+    }
+
+    @Test fun eachEncryptionUsesANewGcmIv() {
+        vault.saveSecret(byteArrayOf(1, 2, 3))
+        val first = File(directory, "wallet-secret-test-wallet.v1").readBytes().copyOfRange(1, 13)
+        vault.saveSecret(byteArrayOf(4, 5, 6))
+        val second = File(directory, "wallet-secret-test-wallet.v1").readBytes().copyOfRange(1, 13)
+        org.junit.Assert.assertFalse(first.contentEquals(second))
+    }
+
+    @Test fun ciphertextCannotBeMovedToAnotherWalletRecord() {
+        vault.saveSecret(byteArrayOf(2, 4, 6, 8))
+        val original = File(directory, "wallet-secret-test-wallet.v1")
+        val swapped = File(directory, "wallet-secret-other-wallet.v1")
+        original.copyTo(swapped, overwrite = true)
+        val otherWallet = KeystoreVault(directory, "other-wallet")
+        try {
+            otherWallet.loadSecret()
+            throw AssertionError("Wallet-bound ciphertext must not decrypt under another wallet ID")
+        } catch (_: javax.crypto.AEADBadTagException) {
+            // AAD binds the ciphertext to its wallet identifier.
+        } finally {
+            otherWallet.deleteSecret()
+            swapped.delete()
+        }
+    }
+
+    @Test fun truncatedVaultIsRejected() {
+        vault.saveSecret(byteArrayOf(1, 2, 3))
+        File(directory, "wallet-secret-test-wallet.v1").writeBytes(byteArrayOf(1, 2))
+        try {
+            vault.loadSecret()
+            throw AssertionError("Truncated vault must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Reject malformed envelopes before attempting decryption.
         }
     }
 
