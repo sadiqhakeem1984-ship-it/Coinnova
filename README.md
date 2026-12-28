@@ -4,13 +4,21 @@
 
 CoinNova is an experimental, non-custodial wallet prototype. It is not audited and must not be used with real funds or a valuable recovery phrase.
 
-## Testnet currently available
-- Ethereum Sepolia: native test ETH balance and transfers.
-- BNB Smart Chain Testnet: native tBNB balance and transfers.
-- Bitcoin Signet: locally derived public SegWit testnet receive address only.
-- Tron Nile: locally derived public testnet address only.
+## Testnet features currently implemented
+- Ethereum Sepolia: native test ETH balance and transfer.
+- BNB Smart Chain Testnet: native tBNB balance and transfer.
+- Bitcoin Signet: locally derived SegWit testnet receive address, read-only balance and recent transaction history.
+- Tron Nile: locally derived testnet address, read-only TRX balance and recent transaction history.
+- Home, Wallet/Assets, Market, Trade, Futures and Profile navigation; market/trading screens are illustrative UI, not live execution.
 
-BTC Signet and Tron Nile balances/transfers are not enabled. USDT ERC-20, TRC-20 and BEP-20 are disabled pending verified test-token contracts and end-to-end tests. Do not treat test tokens as real BTC, ETH, TRX or USDT.
+## Not yet enabled
+- BTC Signet and TRX Nile sending, fee estimation and transaction signing.
+- USDT ERC-20, TRC-20 and BEP-20 balances/transfers. These remain disabled until test-token contracts are explicitly verified and end-to-end tests pass.
+- Live market prices, XAUUSD quotes, order execution or futures trading.
+- Live recovery-ticket submission: the current screen prepares a request locally for copying. No request is delivered to CoinNova support.
+- Referral rewards and payouts: backend scaffolding exists, but no live identity, deposit verification or payout integration is configured.
+
+Do not treat testnet assets as real BTC, ETH, TRX or USDT. Market artwork and sample candles are illustrative only.
 
 ## Open the testnet preview
 After the GitHub Pages deployment workflow succeeds, open:
@@ -26,5 +34,6 @@ https://sadiqhakeem1984-ship-it.github.io/Coinnova/
 ## Security and launch status
 - Browser local storage is not hardware-backed secure key storage.
 - The project has not received an independent security audit.
-- Referral rewards are not live or payable.
+- Recovery-ticket and referral modules are backend foundations, not deployed public services.
 - Mainnet support is not implemented and must not be enabled before threat modelling, secure key storage, chain-specific implementation, compliance review and independent security testing.
+- Blockchain transfers are generally irreversible. A recovery request is not a reversal or refund guarantee.
