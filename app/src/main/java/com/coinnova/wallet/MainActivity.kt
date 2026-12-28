@@ -66,6 +66,11 @@ class MainActivity : FragmentActivity() {
         updateBiometricAvailability()
     }
 
+    override fun onDestroy() {
+        demoSecret.fill(0)
+        super.onDestroy()
+    }
+
     private fun updateBiometricAvailability() {
         val result = store.canAuthenticate(this)
         status.text = when (result) {
