@@ -22,6 +22,8 @@ android {
         resources {
             // Tuweni publishes the same non-runtime disclaimer resource in multiple modules.
             pickFirsts += "META-INF/DISCLAIMER"
+            // JAR index metadata is not used at runtime and is duplicated by gRPC/Netty dependencies.
+            excludes += "META-INF/INDEX.LIST"
         }
     }
 }
