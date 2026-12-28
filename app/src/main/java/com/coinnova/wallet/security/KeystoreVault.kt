@@ -25,7 +25,7 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     }
 
     private val file = AtomicFile(File(noBackupDirectory, "$DATA_FILE_PREFIX$walletId.v1"))
-    private val keyAlias = KEY_ALIAS
+    private val keyAlias = "$KEY_ALIAS_PREFIX.$walletId"
     private val aad = "CoinNova|wallet-secret|v1|$walletId".toByteArray(Charsets.UTF_8)
 
     @Synchronized
@@ -128,7 +128,7 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
 
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "coinnova.wallet.secret.v1"
+        const val KEY_ALIAS_PREFIX = "coinnova.wallet.secret.v1"
         const val DATA_FILE_PREFIX = "wallet-secret-"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val FORMAT_VERSION: Byte = 1
