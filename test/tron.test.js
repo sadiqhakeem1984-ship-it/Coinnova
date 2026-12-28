@@ -49,6 +49,11 @@ test("accepts only matching unsigned native TRX transaction", () => {
   }), expected), /does not match/);
   assert.throws(() => validateTronUnsignedTransfer(transaction({ txID: "bad" }), expected), /valid transaction ID/);
   assert.throws(() => validateTronUnsignedTransfer(transaction({
+    raw_data: { expiration: nowMs + 180_000, contract: [{ type: "TransferContract", parameter: { value: {
+      owner_address: from, to_address: to, amount: 2_500_000
+    } } }] }
+  }), expected), /unsafe expiration/);
+  assert.throws(() => validateTronUnsignedTransfer(transaction({
     raw_data: { expiration: nowMs - 1, contract: [{ type: "TransferContract", parameter: { value: {
       owner_address: from, to_address: to, amount: 2_500_000
     } } }] }
