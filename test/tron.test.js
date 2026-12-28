@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  parseTrxSun, isBase58TronAddress, validateTronUnsignedTransfer,
+  parseTrxSun, isBase58TronAddress, parseSafeTronNodeInteger, validateTronUnsignedTransfer,
   validateTronBroadcastResponse, validateTronSolidifiedTransfer
 } = require("../lib/tron");
 
@@ -35,10 +35,25 @@ test("checks Base58 TRON address shape", () => {
   assert.equal(isBase58TronAddress("T0" + "a".repeat(33)), false);
 });
 
+test("rejects unsafe or malformed numeric values from TRON node APIs", () => {
+  assert.equal(parseSafeTronNodeInteger(12_345, "balance"), 12_345);
+  assert.equal(parseSafeTronNodeInteger(0, "balance"), 0);
+  assert.throws(() => parseSafeTronNodeInteger(Number.MAX_SAFE_INTEGER + 1, "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger(-1, "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger("123", "balance"), /safe integer range/);
+  assert.throws(() => parseSafeTronNodeInteger(NaN, "balance"), /safe integer range/);
+});
+
 test("accepts only matching unsigned native TRX transaction", () => {
   assert.deepEqual(validateTronUnsignedTransfer(transaction(), expected), {
     txID: txid, expiration: nowMs + 60_000, amountSun: 2_500_000n
   });
+  assert.throws(() => validateTronUnsignedTransfer(transaction({ txID: "cd".repeat(32) }), {
+    ...expected, txID: txid
+  }), /does not match the original broadcast transaction/);
+  assert.throws(() => validateTronUnsignedTransfer(transaction(), {
+    ...expected, txID: "not-a-transaction-id"
+  }), /does not match the original broadcast transaction/);
   assert.throws(() => validateTronUnsignedTransfer(transaction({
     raw_data: { expiration: nowMs + 60_000, contract: [{ type: "TriggerSmartContract", parameter: { value: {} } }] }
   }), expected), /not exactly one native TRX transfer/);
@@ -67,9 +82,11 @@ test("broadcast acknowledgement remains pending until solidified", () => {
   assert.throws(() => validateTronBroadcastResponse({ result: false, txid }), /did not accept/);
 });
 
-test("solidified success requires matching transfer and SUCCESS execution", () => {
+test("solidified success must match the original txID and explicit SUCCESS execution", () => {
+  const expectedOriginal = { ...expected, txID: txid };
   const solidified = transaction({ ret: [{ contractRet: "SUCCESS" }] });
-  assert.equal(validateTronSolidifiedTransfer(solidified, expected).solidified, true);
-  assert.throws(() => validateTronSolidifiedTransfer(transaction({ ret: [{ contractRet: "REVERT" }] }), expected), /did not report SUCCESS/);
-  assert.throws(() => validateTronSolidifiedTransfer(transaction(), expected), /did not report SUCCESS/);
+  assert.equal(validateTronSolidifiedTransfer(solidified, expectedOriginal).solidified, true);
+  assert.throws(() => validateTronSolidifiedTransfer(transaction({ txID: "cd".repeat(32), ret: [{ contractRet: "SUCCESS" }] }), expectedOriginal), /does not match the original broadcast transaction/);
+  assert.throws(() => validateTronSolidifiedTransfer(transaction({ ret: [{ contractRet: "REVERT" }] }), expectedOriginal), /did not report SUCCESS/);
+  assert.throws(() => validateTronSolidifiedTransfer(transaction(), expectedOriginal), /did not report SUCCESS/);
 });

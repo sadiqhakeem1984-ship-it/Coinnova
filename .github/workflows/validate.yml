@@ -23,5 +23,7 @@ jobs:
         run: node --check server/referrals/service.js
       - name: Run wallet backend policy tests
         run: npm test
+      - name: Run TRON Nile transaction guard tests
+        run: node --test test/tron.test.js
       - name: Check HTML structure and required safety labels
         run: python3 scripts/smoke-check.py

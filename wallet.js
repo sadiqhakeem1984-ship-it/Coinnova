@@ -152,6 +152,8 @@ function signetP2wpkhOutputScript(address) {
   return concat(Uint8Array.of(0x00,0x14),program);
 }
 async function sendBitcoinSignet(){
+  let seed=null;
+  let signingKey=null;
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
     const to=$("btcSendTo").value.trim();
@@ -163,9 +165,13 @@ async function sendBitcoinSignet(){
     if(typeof amountSats!=="bigint"||amountSats<=0n)throw new Error("Enter a positive BTC amount with at most 8 decimal places.");
     if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>100)throw new Error("Fee rate must be 1–100 sat/vB.");
     status("Checking Bitcoin Signet address and confirmed UTXOs…");
-    const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
-    const child=HDKey.fromMasterSeed(seed).derive("m/84'/1'/0'/0/0");
-    if(!child.privateKey||bitcoinSignetAddress(child.publicKey)!==$("btcAddress").textContent)throw new Error("Derived Bitcoin key does not match this wallet's displayed Signet address.");
+    seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
+    const root=HDKey.fromMasterSeed(seed);
+    seed.fill(0);seed=null;
+    const child=root.derive("m/84'/1'/0'/0/0");
+    root.privateKey?.fill(0);
+    signingKey=child.privateKey;
+    if(!signingKey||bitcoinSignetAddress(child.publicKey)!==$("btcAddress").textContent)throw new Error("Derived Bitcoin key does not match this wallet's displayed Signet address.");
     const spend=btc.p2wpkh(child.publicKey,BTC_SIGNET_NETWORK);
     if(spend.address!==$("btcAddress").textContent)throw new Error("Bitcoin signer network/address mismatch.");
     const base="https://mempool.space/signet/api";
@@ -186,7 +192,7 @@ async function sendBitcoinSignet(){
     }
     tx.addOutputAddress(to,amountSats);
     if(selected.hasChange)tx.addOutputAddress(spend.address,selected.changeSats);
-    tx.sign(child.privateKey);
+    tx.sign(signingKey);
     tx.finalize();
     if(tx.outputsLength!==(selected.hasChange?2:1))throw new Error("Signed transaction contains an unexpected number of outputs. Nothing was broadcast.");
     const recipientOutput=tx.getOutput(0);
@@ -208,8 +214,104 @@ async function sendBitcoinSignet(){
     status("Bitcoin Signet transaction broadcast: "+tx.id+". Confirmation is still pending; check the BTC activity panel before any retry.");
     await refreshMultiChain();
   }catch(e){status(e.message||"Bitcoin Signet transfer failed.",true);}
+  finally{seed?.fill(0);signingKey?.fill(0);}
 }
 $("sendBtc").onclick=sendBitcoinSignet;
+
+
+$("sendTron").onclick=async()=>{
+  let broadcastTxID=null;
+  let seed=null;
+  let signingKey=null;
+  try{
+    if(!activeWallet)throw new Error("Unlock your wallet first.");
+    status("Loading TRON signing module…");
+    const { TronWeb } = await import("https://cdn.jsdelivr.net/npm/tronweb@6.0.4/+esm");
+    const to=$("tronSendTo").value.trim();
+    const amountText=$("tronSendAmount").value.trim();
+    const from=$("tronAddress").textContent.trim();
+    if(!window.coinNovaTronGuards?.isBase58TronAddress(from)||!TronWeb.isAddress(to))throw new Error("Enter a valid TRON Base58Check recipient address.");
+    const amountSun=window.coinNovaTronGuards.parseTrxSun(amountText);
+    if(amountSun>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("Amount is too large for the TRON node API.");
+    seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
+    const root=HDKey.fromMasterSeed(seed);
+    seed.fill(0);seed=null;
+    const child=root.derive("m/44'/195'/0'/0/0");
+    root.privateKey?.fill(0);
+    signingKey=child.privateKey;
+    if(!signingKey||tronNileAddress(child.publicKey)!==from)throw new Error("Derived TRON key does not match the wallet address.");
+    const base="https://nile.trongrid.io";
+    const post=async(path,body)=>{
+      const response=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error("TRON Nile request failed ("+response.status+"): "+(data.Error||data.message||"node unavailable"));
+      return data;
+    };
+    status("Checking TRON Nile balance and bandwidth resources…");
+    const [account,recipientAccount,resources,parameters]=await Promise.all([
+      post("/wallet/getaccount",{address:from,visible:true}),
+      post("/wallet/getaccount",{address:to,visible:true}),
+      post("/wallet/getaccountresource",{address:from,visible:true}),
+      post("/wallet/getchainparameters",{})
+    ]);
+    if(!account.address)throw new Error("Sender account is not active on TRON Nile. Fund it with testnet TRX first.");
+    const tronInteger=window.coinNovaTronGuards.parseSafeTronNodeInteger;
+    const balance=BigInt(tronInteger(account.balance??0,"TRON sender balance"));
+    if(!recipientAccount.address)throw new Error("Recipient account is not activated on TRON Nile. Activate it first to avoid an unpriced account-creation fee.");
+    if(balance<amountSun)throw new Error("Insufficient TRX balance for this amount.");
+    const feeParameter=tronInteger(parameters.chainParameter?.find(p=>p.key==="getTransactionFee")?.value,"TRON bandwidth fee parameter");
+    const freeRemaining=Math.max(0,tronInteger(resources.freeNetLimit??0,"TRON free bandwidth limit")-tronInteger(resources.freeNetUsed??0,"TRON free bandwidth used"));
+    const stakedRemaining=Math.max(0,tronInteger(resources.NetLimit??0,"TRON staked bandwidth limit")-tronInteger(resources.NetUsed??0,"TRON staked bandwidth used"));
+    const unsigned=await post("/wallet/createtransaction",{owner_address:from,to_address:to,amount:Number(amountSun),visible:true});
+    const expected={from,to,amountSun,nowMs:Date.now()};
+    const checked=window.coinNovaTronGuards.validateTronUnsignedTransfer(unsigned,expected);
+    // Bind later solidified confirmation to this exact transaction, not merely
+    // another transfer with the same sender, recipient, and amount.
+    expected.txID=checked.txID;
+    if(typeof unsigned.raw_data_hex!=="string"||! /^(?:[0-9a-f]{2})+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
+    const computedTxID=hex(sha256(Uint8Array.from(unsigned.raw_data_hex.match(/.{2}/g),b=>parseInt(b,16))));
+    if(computedTxID.toLowerCase()!==checked.txID)throw new Error("Transaction ID does not match the unsigned transaction bytes.");
+    const estimatedBytes=Math.ceil(unsigned.raw_data_hex.length/2)+100;
+    const bandwidthShortfall=Math.max(0,estimatedBytes-freeRemaining-stakedRemaining);
+    const feeReserve=BigInt(bandwidthShortfall)*BigInt(feeParameter);
+    if(balance<amountSun+feeReserve)throw new Error("Insufficient TRX for amount plus estimated bandwidth fee. Need at least "+ethers.formatUnits(amountSun+feeReserve,6)+" TRX.");
+    const feeText=ethers.formatUnits(feeReserve,6)+" TRX reserved (conservative bandwidth estimate)";
+    if(!confirm("REVIEW TRON NILE TEST TRANSFER\n\nNetwork: TRON Nile (testnet only)\nFrom: "+from+"\nTo: "+to+"\nAmount: "+amountText+" TRX\nEstimated bandwidth fee reserve: "+feeText+"\n\nOnly continue if every detail is correct. Blockchain transfers cannot be reversed."))return;
+    status("Signing TRON transaction locally on this device…");
+    const tronWeb=new TronWeb({fullHost:base});
+    const signed=await tronWeb.trx.sign(unsigned,hex(signingKey));
+    if(!Array.isArray(signed.signature)||signed.signature.length!==1)throw new Error("Local signing did not produce exactly one signature.");
+    if(signed.txID!==checked.txID)throw new Error("Signed transaction ID changed. Nothing was broadcast.");
+    status("Broadcasting signed TRON Nile transaction…");
+    // Set the known txID before network I/O: a timeout may occur after the node accepts it.
+    broadcastTxID=checked.txID;
+    const broadcast=await post("/wallet/broadcasttransaction",signed);
+    const accepted=window.coinNovaTronGuards.validateTronBroadcastResponse(broadcast);
+    if(accepted.txID!==checked.txID)throw new Error("Broadcast returned a different transaction ID. Check the original transaction before retrying.");
+    broadcastTxID=accepted.txID;
+    $("tronSendTo").value="";$("tronSendAmount").value="";
+    status("TRON Nile transaction accepted: "+broadcastTxID+". Waiting for solidified confirmation…");
+    for(let attempt=0;attempt<12;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,5000));
+      const solid=await post("/walletsolidity/gettransactionbyid",{value:broadcastTxID});
+      if(solid&&solid.txID){
+        window.coinNovaTronGuards.validateTronSolidifiedTransfer(solid,expected);
+        status("TRON Nile transfer solidified successfully: "+broadcastTxID);
+        await refreshMultiChain();
+        return;
+      }
+    }
+    status("TRON Nile transaction was broadcast but is not yet confirmed. TXID: "+broadcastTxID+". Do not send it again; refresh/check this same TXID.",true);
+    await refreshMultiChain();
+  }catch(e){
+    if(broadcastTxID)status("Broadcast outcome needs checking. Do not retry until TXID "+broadcastTxID+" is checked. "+(e.message||"Unknown error"),true);
+    else status(e.message||"TRON Nile transfer failed. Nothing was broadcast.",true);
+  }finally{
+    seed?.fill(0);
+    signingKey?.fill(0);
+  }
+};
+
 
 async function refreshMultiChain(){
   if(!activeWallet)return;
@@ -231,7 +333,8 @@ async function refreshMultiChain(){
   const tronTask=(async()=>{
     const base="https://nile.trongrid.io";
     const account=await fetch(base+"/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:tronAddress,visible:true})}).then(r=>{if(!r.ok)throw new Error("TRON Nile node unavailable ("+r.status+").");return r.json();});
-    $("tronBalance").textContent=(Number(account.balance||0)/1000000).toFixed(6)+" TRX";$("homeTronBalance").textContent=$("tronBalance").textContent;syncAssetSummary();
+    const tronBalanceSun=BigInt(window.coinNovaTronGuards.parseSafeTronNodeInteger(account.balance??0,"TRON account balance"));
+    $("tronBalance").textContent=ethers.formatUnits(tronBalanceSun,6)+" TRX";$("homeTronBalance").textContent=$("tronBalance").textContent;syncAssetSummary();
     const history=await fetch(base+"/v1/accounts/"+encodeURIComponent(tronAddress)+"/transactions?limit=8&order_by=block_timestamp,desc").then(r=>{if(!r.ok)throw new Error("TRON history unavailable ("+r.status+").");return r.json();});
     renderHistory("tronHistory",history.data||[],"tron");
   })().catch(e=>{$("tronBalance").textContent="Unavailable";$("homeTronBalance").textContent="Unavailable";$("tronHistory").textContent=e.message;});
