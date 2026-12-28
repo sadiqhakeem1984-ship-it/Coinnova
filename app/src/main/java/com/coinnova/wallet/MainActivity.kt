@@ -113,7 +113,7 @@ class MainActivity : FragmentActivity() {
                 textSize = 14f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Native recovery import (standard Ethereum path; optional BIP-39 passphrase is not supported in this first flow). The phrase is not sent to WebView or JavaScript."
+                text = "TEST ONLY: use a published BIP-39 test phrase, never a real wallet phrase. Standard Ethereum path only; optional BIP-39 passphrase is not supported. Phrase stays in native Android code and is not sent to WebView or JavaScript."
                 textSize = 14f
             })
             addView(recoveryPhraseInput)
