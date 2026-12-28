@@ -102,7 +102,10 @@ internal class BiometricSecretStore(
                 pendingSecret.fill(0)
                 onError(code, message)
             },
-            onFailed = onFailed
+            onFailed = {
+                pendingSecret.fill(0)
+                onFailed()
+            }
             )
         } catch (failure: Exception) {
             pendingSecret.fill(0)
@@ -131,10 +134,13 @@ internal class BiometricSecretStore(
                         authenticated.updateAAD(aad)
                         authenticated.doFinal(ciphertext)
                     } catch (failure: Exception) {
-                        onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet decryption failed")
-                        payload.fill(0)
-                        iv.fill(0)
-                        ciphertext.fill(0)
+                        try {
+                            onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet decryption failed")
+                        } finally {
+                            payload.fill(0)
+                            iv.fill(0)
+                            ciphertext.fill(0)
+                        }
                         return@authenticateCipher
                     }
                     try {
@@ -153,7 +159,12 @@ internal class BiometricSecretStore(
                     ciphertext.fill(0)
                     onError(code, message)
                 },
-                onFailed = onFailed
+                onFailed = {
+                    payload.fill(0)
+                    iv.fill(0)
+                    ciphertext.fill(0)
+                    onFailed()
+                }
             )
         } catch (failure: Exception) {
             payload.fill(0)
