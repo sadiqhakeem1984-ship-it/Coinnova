@@ -36,6 +36,10 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     private val keyAlias = "$KEY_ALIAS_PREFIX.$walletId"
     private val aad = "CoinNova|wallet-secret|v1|$walletId".toByteArray(Charsets.UTF_8)
 
+    /** True when an encrypted record exists; does not attempt decryption. */
+    @Synchronized
+    fun hasSecret(): Boolean = file.baseFile.exists()
+
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun saveSecret(secret: ByteArray) {
