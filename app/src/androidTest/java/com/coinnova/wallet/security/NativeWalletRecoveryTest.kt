@@ -57,6 +57,20 @@ class NativeWalletRecoveryTest {
     }
 
     @Test
+    fun explicitReplaceFlagAllowsConfirmedReplacement() {
+        recovery.importEthereumPhrase(phrase)
+        val replacementPhrase = "legal winner thank year wave sausage worth useful legal winner thank yellow"
+        val address = recovery.importEthereumPhrase(replacementPhrase, replaceExisting = true)
+        assertEquals("0x", address.take(2))
+        val stored = vault.loadSecret()
+        try {
+            assertEquals(replacementPhrase, stored?.toString(Charsets.UTF_8))
+        } finally {
+            stored?.fill(0)
+        }
+    }
+
+    @Test
     fun refusesToOverwriteExistingWalletWithoutExplicitConfirmation() {
         recovery.importEthereumPhrase(phrase)
         assertThrows(IllegalArgumentException::class.java) {
