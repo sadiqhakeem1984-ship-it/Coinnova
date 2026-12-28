@@ -1,6 +1,7 @@
 package com.coinnova.wallet.security
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
@@ -19,6 +20,14 @@ import javax.crypto.spec.GCMParameterSpec
  * Call only from trusted native wallet code. Never expose loadSecret() or raw secret bytes
  * through a JavaScript/WebView bridge. This class deliberately provides no signing API.
  */
+/**
+ * The device-bound wrapping key can no longer be used (for example, after a
+ * security-sensitive biometric/device credential change). The encrypted
+ * wallet record is deliberately preserved; recovery must be explicit.
+ */
+internal class WalletKeyInvalidatedException(cause: Throwable) :
+    GeneralSecurityException("Wallet device key was invalidated; restore with the recovery phrase", cause)
+
 internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     init {
         require(walletId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Invalid wallet identifier" }
@@ -79,7 +88,14 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
                 cipher.updateAAD(aad)
-                return cipher.doFinal(ciphertext)
+                return try {
+                    cipher.doFinal(ciphertext)
+                } catch (failure: KeyPermanentlyInvalidatedException) {
+                    throw WalletKeyInvalidatedException(failure)
+                }
+            } catch (failure: KeyPermanentlyInvalidatedException) {
+                // Keep the encrypted record intact so the user can restore from their recovery phrase.
+                throw WalletKeyInvalidatedException(failure)
             } finally {
                 iv.fill(0)
                 ciphertext.fill(0)
