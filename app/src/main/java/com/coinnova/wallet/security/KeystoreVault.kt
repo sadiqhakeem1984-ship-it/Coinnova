@@ -66,27 +66,37 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             cipher.updateAAD(aad)
             val encrypted = cipher.doFinal(secret)
-            val iv = cipher.iv
-            check(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
-
-            val payload = ByteArray(1 + iv.size + encrypted.size)
-            payload[0] = FORMAT_VERSION
-            System.arraycopy(iv, 0, payload, 1, iv.size)
-            System.arraycopy(encrypted, 0, payload, 1 + iv.size, encrypted.size)
-
-            var output: java.io.FileOutputStream? = null
+            var iv: ByteArray? = null
+            var payload: ByteArray? = null
             try {
-                output = file.startWrite()
-                output.write(payload)
-                output.fd.sync()
-                file.finishWrite(output)
-            } catch (failure: Exception) {
-                if (output != null) file.failWrite(output)
-                throw failure
+                iv = cipher.iv
+                check(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
+
+                payload = ByteArray(1 + iv.size + encrypted.size)
+                payload[0] = FORMAT_VERSION
+                System.arraycopy(iv, 0, payload, 1, iv.size)
+                System.arraycopy(encrypted, 0, payload, 1 + iv.size, encrypted.size)
+
+                var output: java.io.FileOutputStream? = null
+                try {
+                    output = file.startWrite()
+                    output.write(payload)
+                    output.fd.sync()
+                    file.finishWrite(output)
+                } catch (failure: Exception) {
+                    if (output != null) {
+                        try {
+                            file.failWrite(output)
+                        } catch (rollbackFailure: Exception) {
+                            failure.addSuppressed(rollbackFailure)
+                        }
+                    }
+                    throw failure
+                }
             } finally {
-                payload.fill(0)
+                payload?.fill(0)
                 encrypted.fill(0)
-                iv.fill(0)
+                iv?.fill(0)
             }
         }
     }
