@@ -36,10 +36,12 @@ internal object NativeMnemonicDerivation {
         passphrase: String = "",
         derivationPath: String = "m/44'/60'/0'/0/0"
     ): Bip32ECKeyPair {
+        // Reject malformed paths before deriving or materializing any secret seed bytes.
+        val parsedPath = parsePath(derivationPath)
         val seed = deriveSeed(mnemonic, passphrase)
         try {
             val master = Bip32ECKeyPair.generateKeyPair(seed)
-            return Bip32ECKeyPair.deriveKeyPair(master, parsePath(derivationPath))
+            return Bip32ECKeyPair.deriveKeyPair(master, parsedPath)
         } finally {
             seed.fill(0)
         }
