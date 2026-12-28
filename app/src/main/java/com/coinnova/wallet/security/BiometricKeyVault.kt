@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.Executor
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -41,25 +42,41 @@ internal class BiometricKeyVault(private val walletId: String) {
 
     @Throws(GeneralSecurityException::class)
     fun newEncryptionCipher(): Cipher {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
         try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        } catch (failure: KeyPermanentlyInvalidatedException) {
-            throw WalletKeyInvalidatedException(failure)
+            return cipher
+        } catch (failure: GeneralSecurityException) {
+            throw normalizeKeyFailure(failure)
         }
-        return cipher
     }
 
     @Throws(GeneralSecurityException::class)
     fun newDecryptionCipher(iv: ByteArray): Cipher {
         require(iv.size == GCM_IV_BYTES) { "Invalid AES-GCM IV" }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
         try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
-        } catch (failure: KeyPermanentlyInvalidatedException) {
-            throw WalletKeyInvalidatedException(failure)
+            return cipher
+        } catch (failure: GeneralSecurityException) {
+            throw normalizeKeyFailure(failure)
         }
-        return cipher
+    }
+
+    /**
+     * Android Keystore can surface permanent invalidation while retrieving a
+     * key (as UnrecoverableKeyException), not only during Cipher.init().
+     * Normalize both paths so callers preserve ciphertext and request recovery.
+     */
+    private fun normalizeKeyFailure(failure: GeneralSecurityException): GeneralSecurityException {
+        var cause: Throwable? = failure
+        while (cause != null) {
+            if (cause is KeyPermanentlyInvalidatedException || cause is UnrecoverableKeyException) {
+                return WalletKeyInvalidatedException(failure)
+            }
+            cause = cause.cause
+        }
+        return failure
     }
 
     /**
