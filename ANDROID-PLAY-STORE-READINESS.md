@@ -4,7 +4,7 @@
 
 ## Current architecture assessment
 
-The current app is a static browser application (HTML, CSS and JavaScript) deployed as a GitHub Pages testnet preview. The repository currently has no Android project, Gradle wrapper, Android signing configuration, Play App Signing setup, or Android release workflow.
+The current app is a static browser application (HTML, CSS and JavaScript) deployed as a GitHub Pages testnet preview. The main branch has no released Android project, Gradle wrapper, Android signing configuration, Play App Signing setup, or signed Android release. Draft PR #27 adds an initial native Android app module, Keystore vault foundation, and Android CI build; it is not merged or production-ready.
 
 A native Android package must not simply expose the current web preview as a production wallet. Before choosing a wrapper or native implementation, complete a mobile threat model and validate secure key handling.
 
@@ -15,6 +15,10 @@ A native Android package must not simply expose the current web preview as a pro
 3. Separate development/testnet and production environments. Production networks must remain disabled until chain-specific implementations, independent review and compliance review are complete.
 4. Add reproducible Android builds and CI only after the mobile architecture and security design are approved.
 5. Produce a signed Android App Bundle (.aab), enroll in Play App Signing, and use an internal testing track before closed/open testing and production rollout.
+
+## Android key-custody architecture
+
+See [ANDROID-KEY-CUSTODY-DESIGN.md](./ANDROID-KEY-CUSTODY-DESIGN.md) for the native Android Keystore design, WebView trust boundary, migration rules, threat model, and mandatory security tests. The draft PR #27 adds an initial native Keystore vault. Device-authentication gating, key invalidation and backup/restore verification, native BIP-39/BIP-32 derivation, typed chain signing, device testing and independent review remain incomplete.
 
 ## Required engineering work before a Play submission
 
@@ -49,4 +53,4 @@ A native Android package must not simply expose the current web preview as a pro
 
 ## Current status
 
-This document records the release requirements; it does not create an Android binary or imply Play Store approval. The existing GitHub Pages build remains a testnet prototype only.
+This document records the release requirements; PR #27 currently builds a debug APK in CI but does not provide a signed release AAB or imply Play Store approval. The existing GitHub Pages build remains a testnet prototype only.
