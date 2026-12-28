@@ -22,6 +22,33 @@ class BiometricKeyVaultTest {
         vault.deleteKey()
     }
 
+    @Test fun biometricEnvelopeAcceptsMinimumAuthenticatedPayloadShape() {
+        val payload = ByteArray(1 + 12 + 16)
+        payload[0] = 1
+        validateBiometricEnvelope(payload)
+    }
+
+    @Test fun biometricEnvelopeRejectsTruncatedPayload() {
+        expectInvalidEnvelope(ByteArray(1 + 12 + 15).apply { this[0] = 1 })
+    }
+
+    @Test fun biometricEnvelopeRejectsUnknownVersion() {
+        expectInvalidEnvelope(ByteArray(1 + 12 + 16).apply { this[0] = 2 })
+    }
+
+    @Test fun biometricEnvelopeRejectsOversizedPayload() {
+        expectInvalidEnvelope(ByteArray(1 + 12 + 16 + 16 * 1024 + 1).apply { this[0] = 1 })
+    }
+
+    private fun expectInvalidEnvelope(payload: ByteArray) {
+        try {
+            validateBiometricEnvelope(payload)
+            throw AssertionError("Malformed biometric envelope must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Fail closed before attempting to initialize the biometric cipher.
+        }
+    }
+
     @Test fun generatedWrappingKeyRequiresPerUseAuthentication() {
         // Cipher initialization creates the key in Android Keystore. The
         // CryptoObject prompt must authorize the later cryptographic operation.
