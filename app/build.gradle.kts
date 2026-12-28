@@ -24,6 +24,8 @@ android {
             pickFirsts += "META-INF/DISCLAIMER"
             // JAR index metadata is not used at runtime and is duplicated by gRPC/Netty dependencies.
             excludes += "META-INF/INDEX.LIST"
+            // Multi-release metadata duplicated by Bouncy Castle and JSpecify; not needed in the APK.
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
     }
 }
