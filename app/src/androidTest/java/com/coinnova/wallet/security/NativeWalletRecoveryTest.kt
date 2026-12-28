@@ -107,7 +107,7 @@ class NativeWalletRecoveryTest {
             recovery.importEthereumPhrase(rejectedPhrase)
         }
 
-        assertTrue(rejectedPhrase.all { it == '\\u0000' })
+        assertTrue(rejectedPhrase.all { it == '\u0000' })
         assertTrue(vault.hasSecret())
     }
 
