@@ -1,4 +1,5 @@
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
+import { TronWeb } from "https://cdn.jsdelivr.net/npm/tronweb@6.0.4/+esm";
 import * as btc from "https://cdn.jsdelivr.net/npm/@scure/btc-signer@2.5.0/+esm";
 import { HDKey } from "https://cdn.jsdelivr.net/npm/@scure/bip32@1.6.2/+esm";
 import { mnemonicToSeed } from "https://cdn.jsdelivr.net/npm/@scure/bip39@1.5.4/+esm";
@@ -210,6 +211,82 @@ async function sendBitcoinSignet(){
   }catch(e){status(e.message||"Bitcoin Signet transfer failed.",true);}
 }
 $("sendBtc").onclick=sendBitcoinSignet;
+
+
+$("sendTron").onclick=async()=>{
+  let broadcastTxID=null;
+  try{
+    if(!activeWallet)throw new Error("Unlock your wallet first.");
+    const to=$("tronSendTo").value.trim();
+    const amountText=$("tronSendAmount").value.trim();
+    const from=$("tronAddress").textContent.trim();
+    if(!window.coinNovaTronGuards?.isBase58TronAddress(from)||!window.coinNovaTronGuards.isBase58TronAddress(to))throw new Error("Enter a valid TRON Nile Base58 address.");
+    const amountSun=window.coinNovaTronGuards.parseTrxSun(amountText);
+    if(amountSun>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("Amount is too large for the TRON node API.");
+    const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
+    const child=HDKey.fromMasterSeed(seed).derive("m/44'/195'/0'/0/0");
+    if(!child.privateKey||tronNileAddress(child.publicKey)!==from)throw new Error("Derived TRON key does not match the wallet address.");
+    const base="https://nile.trongrid.io";
+    const post=async(path,body)=>{
+      const response=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error("TRON Nile request failed ("+response.status+"): "+(data.Error||data.message||"node unavailable"));
+      return data;
+    };
+    status("Checking TRON Nile balance and bandwidth resources…");
+    const [account,resources,parameters]=await Promise.all([
+      post("/wallet/getaccount",{address:from,visible:true}),
+      post("/wallet/getaccountresource",{address:from,visible:true}),
+      post("/wallet/getchainparameters",{})
+    ]);
+    const balance=BigInt(account.balance||0);
+    if(balance<amountSun)throw new Error("Insufficient TRX balance for this amount.");
+    const feeParameter=parameters.chainParameter?.find(p=>p.key==="getTransactionFee")?.value;
+    if(!Number.isSafeInteger(feeParameter)||feeParameter<0)throw new Error("Could not safely read the current TRON bandwidth fee. Transfer cancelled.");
+    const unsigned=await post("/wallet/createtransaction",{owner_address:from,to_address:to,amount:Number(amountSun),visible:true});
+    const expected={from,to,amountSun,nowMs:Date.now()};
+    const checked=window.coinNovaTronGuards.validateTronUnsignedTransfer(unsigned,expected);
+    if(typeof unsigned.raw_data_hex!=="string"||! /^[0-9a-f]+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
+    const computedTxID=hex(sha256(Uint8Array.from(unsigned.raw_data_hex.match(/.{2}/g),b=>parseInt(b,16))));
+    if(computedTxID.toLowerCase()!==checked.txID)throw new Error("Transaction ID does not match the unsigned transaction bytes.");
+    const freeRemaining=Math.max(0,(resources.freeNetLimit||0)-(resources.freeNetUsed||0));
+    const stakedRemaining=Math.max(0,(resources.NetLimit||0)-(resources.NetUsed||0));
+    const estimatedBytes=Math.ceil(unsigned.raw_data_hex.length/2)+100;
+    const bandwidthShortfall=Math.max(0,estimatedBytes-freeRemaining-stakedRemaining);
+    const feeReserve=BigInt(bandwidthShortfall)*BigInt(feeParameter);
+    if(balance<amountSun+feeReserve)throw new Error("Insufficient TRX for amount plus estimated bandwidth fee. Need at least "+ethers.formatUnits(amountSun+feeReserve,6)+" TRX.");
+    const feeText=ethers.formatUnits(feeReserve,6)+" TRX reserved (conservative bandwidth estimate)";
+    if(!confirm("REVIEW TRON NILE TEST TRANSFER\n\nNetwork: TRON Nile (testnet only)\nFrom: "+from+"\nTo: "+to+"\nAmount: "+amountText+" TRX\nEstimated bandwidth fee reserve: "+feeText+"\n\nOnly continue if every detail is correct. Blockchain transfers cannot be reversed."))return;
+    status("Signing TRON transaction locally on this device…");
+    const tronWeb=new TronWeb({fullHost:base});
+    const signed=await tronWeb.trx.sign(unsigned,hex(child.privateKey));
+    if(!Array.isArray(signed.signature)||signed.signature.length!==1)throw new Error("Local signing did not produce exactly one signature.");
+    if(signed.txID!==checked.txID)throw new Error("Signed transaction ID changed. Nothing was broadcast.");
+    status("Broadcasting signed TRON Nile transaction…");
+    const broadcast=await post("/wallet/broadcasttransaction",signed);
+    const accepted=window.coinNovaTronGuards.validateTronBroadcastResponse(broadcast);
+    if(accepted.txID!==checked.txID)throw new Error("Broadcast returned a different transaction ID. Check the original transaction before retrying.");
+    broadcastTxID=accepted.txID;
+    $("tronSendTo").value="";$("tronSendAmount").value="";
+    status("TRON Nile transaction accepted: "+broadcastTxID+". Waiting for solidified confirmation…");
+    for(let attempt=0;attempt<12;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,5000));
+      const solid=await post("/walletsolidity/gettransactionbyid",{value:broadcastTxID});
+      if(solid&&solid.txID){
+        window.coinNovaTronGuards.validateTronSolidifiedTransfer(solid,expected);
+        status("TRON Nile transfer solidified successfully: "+broadcastTxID);
+        await refreshMultiChain();
+        return;
+      }
+    }
+    status("TRON Nile transaction was broadcast but is not yet confirmed. TXID: "+broadcastTxID+". Do not send it again; refresh/check this same TXID.",true);
+    await refreshMultiChain();
+  }catch(e){
+    if(broadcastTxID)status("Broadcast outcome needs checking. Do not retry until TXID "+broadcastTxID+" is checked. "+(e.message||"Unknown error"),true);
+    else status(e.message||"TRON Nile transfer failed. Nothing was broadcast.",true);
+  }
+};
+
 
 async function refreshMultiChain(){
   if(!activeWallet)return;
