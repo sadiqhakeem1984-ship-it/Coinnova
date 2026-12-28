@@ -126,7 +126,7 @@ internal class BiometricEthereumTransactionSigner(
                         validated.valueWei
                     )
                     signed = TransactionEncoder.signMessage(raw, validated.chainId, credentials)
-                    onSigned(signed!!)
+                    onSigned(signed!!.copyOf())
                 } catch (failure: Exception) {
                     onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Transaction signing failed")
                 } finally {
