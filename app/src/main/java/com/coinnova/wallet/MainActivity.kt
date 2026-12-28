@@ -12,6 +12,9 @@ import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
 import com.coinnova.wallet.security.KeystoreVault
 import com.coinnova.wallet.security.NativeWalletRecovery
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /**
  * Native-only biometric integration smoke screen.
@@ -22,6 +25,9 @@ class MainActivity : FragmentActivity() {
     private lateinit var status: TextView
     private lateinit var recoveryImport: NativeWalletRecovery
     private var importInProgress = false
+    private val importExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var importTask: Future<*>? = null
+    private var recoveryPhraseInput: EditText? = null
     private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
@@ -36,7 +42,7 @@ class MainActivity : FragmentActivity() {
             text = "Checking strong biometric availability…"
         }
 
-        val recoveryPhraseInput = EditText(this).apply {
+        recoveryPhraseInput = EditText(this).apply {
             hint = "Enter 12, 15, 18, 21, or 24 recovery words"
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
@@ -52,15 +58,17 @@ class MainActivity : FragmentActivity() {
             text = "Import recovery phrase securely"
             setOnClickListener {
                 if (importInProgress) return@setOnClickListener
-                val phrase = recoveryPhraseInput.text?.toString()?.trim().orEmpty()
-                recoveryPhraseInput.text?.clear()
-                if (phrase.isBlank()) {
+                val input = recoveryPhraseInput?.text
+                val phrase = input?.let { editable -> CharArray(editable.length).also(editable::getChars) } ?: charArrayOf()
+                input?.clear()
+                if (phrase.isEmpty() || phrase.all { it.isWhitespace() }) {
+                    phrase.fill('\\u0000')
                     showStatusIfActive("Enter your recovery phrase to continue.")
                     return@setOnClickListener
                 }
                 importInProgress = true
                 showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
-                Thread {
+                importTask = importExecutor.submit {
                     try {
                         val address = recoveryImport.importEthereumPhrase(phrase)
                         runOnUiThread {
@@ -74,8 +82,10 @@ class MainActivity : FragmentActivity() {
                                 failure.message ?: "Recovery import failed. Existing wallet data was not changed."
                             )
                         }
+                    } finally {
+                        phrase.fill('\\u0000')
                     }
-                }.start()
+                }
             }
         }
 
@@ -133,6 +143,11 @@ class MainActivity : FragmentActivity() {
         activePrompt?.cancelAuthentication()
         activePrompt = null
         demoSecret.fill(0)
+        recoveryPhraseInput?.text?.clear()
+        recoveryPhraseInput = null
+        importTask?.cancel(true)
+        importTask = null
+        importExecutor.shutdownNow()
         super.onDestroy()
     }
 
