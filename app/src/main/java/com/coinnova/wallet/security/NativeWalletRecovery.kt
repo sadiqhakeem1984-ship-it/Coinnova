@@ -43,7 +43,13 @@ internal class NativeWalletRecovery(private val vault: KeystoreVault) {
         val address = NativeMnemonicDerivation.deriveEthereumAddress(normalizedPhrase)
         val phraseBytes = normalizedPhrase.toByteArray(StandardCharsets.UTF_8)
         try {
-            vault.saveSecret(phraseBytes)
+            if (replaceExisting) {
+                vault.saveSecret(phraseBytes)
+            } else {
+                // Re-check and write atomically across separate vault instances.
+                // The earlier hasSecret() check is only a friendly fast-fail.
+                vault.saveSecretIfAbsent(phraseBytes)
+            }
         } finally {
             phraseBytes.fill(0)
         }
