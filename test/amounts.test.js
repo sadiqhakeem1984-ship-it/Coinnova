@@ -1,6 +1,6 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { parseDecimalUnits } from "../lib/amounts.js";
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parseDecimalUnits } = require('../lib/amounts');
 
 test("parses exact whole and fractional amounts", () => {
   assert.equal(parseDecimalUnits("1", 6), 1_000_000n);
