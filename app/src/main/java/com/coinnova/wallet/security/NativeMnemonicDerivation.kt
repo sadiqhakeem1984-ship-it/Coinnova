@@ -1,5 +1,7 @@
 package com.coinnova.wallet.security
 
+import java.text.Normalizer
+import java.util.Locale
 import org.web3j.crypto.Bip32ECKeyPair
 import org.web3j.crypto.MnemonicUtils
 
@@ -39,7 +41,8 @@ internal object NativeMnemonicDerivation {
             "Recovery phrase checksum is invalid"
         }
 
-        val seed = MnemonicUtils.generateSeed(normalized, passphrase)
+        val normalizedPassphrase = Normalizer.normalize(passphrase, Normalizer.Form.NFKD)
+        val seed = MnemonicUtils.generateSeed(normalized, normalizedPassphrase)
         try {
             val master = Bip32ECKeyPair.generateKeyPair(seed)
             return Bip32ECKeyPair.deriveKeyPair(master, parsePath(derivationPath))
@@ -70,7 +73,8 @@ internal object NativeMnemonicDerivation {
 
     private fun normalizeMnemonic(mnemonic: String): String? {
         if (mnemonic.length !in 1..512) return null
-        val words = mnemonic.trim().lowercase().split(Regex("\\s+"))
+        val normalized = Normalizer.normalize(mnemonic, Normalizer.Form.NFKD)
+        val words = normalized.trim().lowercase(Locale.ROOT).split(Regex("\\s+"))
         if (words.size !in setOf(12, 15, 18, 21, 24)) return null
         if (words.any { it.isBlank() || it.length > 16 }) return null
         return words.joinToString(" ")
