@@ -2,7 +2,6 @@ package com.coinnova.wallet.security
 
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -64,8 +63,8 @@ internal class BiometricKeyVault(private val walletId: String) {
         title: String,
         subtitle: String,
         onAuthenticated: (Cipher) -> Unit,
-        onAuthenticationError: (Int, CharSequence) -> Unit,
-        onAuthenticationFailed: () -> Unit
+        onError: (Int, CharSequence) -> Unit,
+        onFailed: () -> Unit
     ): BiometricPrompt {
         require(title.isNotBlank()) { "Biometric prompt title is required" }
         require(subtitle.isNotBlank()) { "Biometric prompt subtitle is required" }
@@ -78,7 +77,7 @@ internal class BiometricKeyVault(private val walletId: String) {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     val authenticatedCipher = result.cryptoObject?.cipher
                     if (authenticatedCipher == null) {
-                        onAuthenticationError(
+                        onError(
                             BiometricPrompt.ERROR_UNABLE_TO_PROCESS,
                             "Authenticated cipher was not returned"
                         )
@@ -88,11 +87,11 @@ internal class BiometricKeyVault(private val walletId: String) {
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    onAuthenticationError(errorCode, errString)
+                    onError(errorCode, errString)
                 }
 
                 override fun onAuthenticationFailed() {
-                    onAuthenticationFailed()
+                    onFailed()
                 }
             }
         )
