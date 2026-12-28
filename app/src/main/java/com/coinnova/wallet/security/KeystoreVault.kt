@@ -38,7 +38,9 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
 
     /** True when an encrypted record exists; does not attempt decryption. */
     @Synchronized
-    fun hasSecret(): Boolean = file.baseFile.exists()
+    fun hasSecret(): Boolean = synchronized(PROCESS_WRITE_LOCK) {
+        file.baseFile.exists()
+    }
 
     /**
      * Saves only when no wallet record exists. The check and write share this
