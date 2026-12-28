@@ -23,6 +23,19 @@ internal class NativeWalletRecovery(private val vault: KeystoreVault) {
      * is an explicit native caller decision; callers must confirm replacement
      * with the user before passing true.
      */
+    fun importEthereumPhrase(
+        recoveryPhrase: CharArray,
+        replaceExisting: Boolean = false
+    ): String {
+        require(recoveryPhrase.isNotEmpty()) { "Recovery phrase is empty" }
+        val phraseString = String(recoveryPhrase)
+        try {
+            return importEthereumPhrase(phraseString, replaceExisting)
+        } finally {
+            recoveryPhrase.fill('\\u0000')
+        }
+    }
+
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun importEthereumPhrase(
