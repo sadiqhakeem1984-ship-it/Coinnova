@@ -61,7 +61,7 @@ class NativeWalletRecoveryTest {
         recovery.importEthereumPhrase(phrase)
         val replacementPhrase = "legal winner thank year wave sausage worth useful legal winner thank yellow"
         val address = recovery.importEthereumPhrase(replacementPhrase, replaceExisting = true)
-        assertEquals("0x", address.take(2))
+        assertTrue(address.matches(Regex("0x[0-9a-fA-F]{40}")))
         val stored = vault.loadSecret()
         try {
             assertEquals(replacementPhrase, stored?.toString(Charsets.UTF_8))
