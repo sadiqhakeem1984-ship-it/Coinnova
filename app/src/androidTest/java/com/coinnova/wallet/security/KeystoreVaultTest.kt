@@ -3,6 +3,7 @@ package com.coinnova.wallet.security
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.security.KeyStore
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
@@ -139,6 +140,26 @@ class KeystoreVaultTest {
 
     @Test fun missingSecretReturnsNull() {
         assertNull(vault.loadSecret())
+    }
+
+    @Test fun missingDeviceKeyPreservesEncryptedWalletForRecovery() {
+        vault.saveSecret(byteArrayOf(7, 7, 1, 9))
+        val payloadFile = File(directory, "wallet-secret-test-wallet.v1")
+        val encryptedBefore = payloadFile.readBytes()
+
+        val keyStore = KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+        keyStore.deleteEntry("coinnova.wallet.secret.v1.test-wallet")
+
+        try {
+            vault.loadSecret()
+            throw AssertionError("A missing device key must never silently create a replacement key")
+        } catch (_: java.security.GeneralSecurityException) {
+            // Recovery is required; do not replace the missing device key automatically.
+        }
+
+        org.junit.Assert.assertTrue("Encrypted wallet record must remain available for recovery", payloadFile.exists())
+        assertArrayEquals(encryptedBefore, payloadFile.readBytes())
     }
 
     @Test fun deleteRemovesSecretAndKey() {
