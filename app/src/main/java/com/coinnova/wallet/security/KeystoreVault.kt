@@ -103,6 +103,8 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun loadSecret(): ByteArray? {
+        // Prevent reads racing writes or key deletion through another vault instance.
+        synchronized(PROCESS_WRITE_LOCK) {
         if (!file.baseFile.exists()) return null
         val storedLength = file.baseFile.length()
         require(storedLength in MIN_PAYLOAD_BYTES.toLong()..MAX_PAYLOAD_BYTES.toLong()) { "Vault data size is invalid" }
@@ -129,6 +131,7 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
             }
         } finally {
             payload.fill(0)
+        }
         }
     }
 
