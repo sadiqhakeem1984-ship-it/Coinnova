@@ -2,7 +2,6 @@ package com.coinnova.wallet.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.system.ErrnoException
 import android.util.AtomicFile
 import java.io.File
 import java.io.IOException
@@ -20,9 +19,14 @@ import javax.crypto.spec.GCMParameterSpec
  * Call only from trusted native wallet code. Never expose loadSecret() or raw secret bytes
  * through a JavaScript/WebView bridge. This class deliberately provides no signing API.
  */
-internal class KeystoreVault(noBackupDirectory: File) {
-    private val file = AtomicFile(File(noBackupDirectory, DATA_FILE))
+internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
+    init {
+        require(walletId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Invalid wallet identifier" }
+    }
+
+    private val file = AtomicFile(File(noBackupDirectory, "$DATA_FILE_PREFIX$walletId.v1"))
     private val keyAlias = KEY_ALIAS
+    private val aad = "CoinNova|wallet-secret|v1|$walletId".toByteArray(Charsets.UTF_8)
 
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
@@ -32,7 +36,7 @@ internal class KeystoreVault(noBackupDirectory: File) {
 
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        cipher.updateAAD(AAD)
+        cipher.updateAAD(aad)
         val encrypted = cipher.doFinal(secret)
         val iv = cipher.iv
         check(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
@@ -54,6 +58,7 @@ internal class KeystoreVault(noBackupDirectory: File) {
         } finally {
             payload.fill(0)
             encrypted.fill(0)
+            iv.fill(0)
         }
     }
 
@@ -61,7 +66,10 @@ internal class KeystoreVault(noBackupDirectory: File) {
     @Throws(IOException::class, GeneralSecurityException::class)
     fun loadSecret(): ByteArray? {
         if (!file.baseFile.exists()) return null
+        val storedLength = file.baseFile.length()
+        require(storedLength in MIN_PAYLOAD_BYTES.toLong()..MAX_PAYLOAD_BYTES.toLong()) { "Vault data size is invalid" }
         val payload = file.openRead().use { it.readBytes() }
+        require(payload.size.toLong() == storedLength) { "Vault data changed while being read" }
         try {
             require(payload.size >= 1 + GCM_IV_BYTES + GCM_TAG_BYTES) { "Vault data is truncated" }
             require(payload[0] == FORMAT_VERSION) { "Unsupported vault format" }
@@ -70,7 +78,7 @@ internal class KeystoreVault(noBackupDirectory: File) {
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
-                cipher.updateAAD(AAD)
+                cipher.updateAAD(aad)
                 return cipher.doFinal(ciphertext)
             } finally {
                 iv.fill(0)
@@ -121,12 +129,13 @@ internal class KeystoreVault(noBackupDirectory: File) {
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "coinnova.wallet.secret.v1"
-        const val DATA_FILE = "wallet-secret.v1"
+        const val DATA_FILE_PREFIX = "wallet-secret-"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val FORMAT_VERSION: Byte = 1
         const val GCM_IV_BYTES = 12
         const val GCM_TAG_BYTES = 16
         const val MAX_SECRET_BYTES = 16 * 1024
-        val AAD = "CoinNova|wallet-secret|v1".toByteArray(Charsets.UTF_8)
+        const val MIN_PAYLOAD_BYTES = 1 + GCM_IV_BYTES + GCM_TAG_BYTES
+        const val MAX_PAYLOAD_BYTES = MIN_PAYLOAD_BYTES + MAX_SECRET_BYTES
     }
 }
