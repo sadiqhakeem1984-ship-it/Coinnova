@@ -71,6 +71,17 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    private fun showStorageFailure(failure: Exception) {
+        status.text = if (failure is com.coinnova.wallet.security.WalletKeyInvalidatedException) {
+            // Never delete the ciphertext or silently generate a replacement key here.
+            "Device security settings changed and this device key is no longer usable. " +
+                "The encrypted wallet record is preserved. Restore CoinNova with your recovery phrase; " +
+                "do not delete app data before confirming recovery."
+        } else {
+            "Wallet storage operation failed: ${failure.message ?: "unknown error"}"
+        }
+    }
+
     private fun updateBiometricAvailability() {
         val result = store.canAuthenticate(this)
         status.text = when (result) {
@@ -100,7 +111,7 @@ class MainActivity : FragmentActivity() {
                 onFailed = { status.text = "Biometric not recognized. You can try again." }
             )
         } catch (failure: Exception) {
-            status.text = "Could not start biometric save: ${failure.message ?: "unknown error"}"
+            showStorageFailure(failure)
         } finally {
             input.fill(0)
         }
@@ -125,7 +136,7 @@ class MainActivity : FragmentActivity() {
                 onFailed = { status.text = "Biometric not recognized. You can try again." }
             )
         } catch (failure: Exception) {
-            status.text = "Could not unlock demo record: ${failure.message ?: "unknown error"}"
+            showStorageFailure(failure)
         }
     }
 }
