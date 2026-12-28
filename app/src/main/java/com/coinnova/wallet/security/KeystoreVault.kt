@@ -1,7 +1,6 @@
 package com.coinnova.wallet.security
 
 import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
@@ -89,9 +88,11 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
                 cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
                 cipher.updateAAD(aad)
                 return cipher.doFinal(ciphertext)
-            } catch (failure: KeyPermanentlyInvalidatedException) {
-                // Keep the encrypted record intact so the user can restore from their recovery phrase.
-                throw WalletKeyInvalidatedException(failure)
+            } catch (failure: GeneralSecurityException) {
+                // Keystore providers may report invalidation directly or wrap it in
+                // UnrecoverableKeyException while retrieving/initializing the key.
+                // Preserve unrelated failures (including GCM authentication failures).
+                throw normalizeBiometricKeyFailure(failure)
             } finally {
                 iv.fill(0)
                 ciphertext.fill(0)
