@@ -69,8 +69,8 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
         val storedLength = file.baseFile.length()
         require(storedLength in MIN_PAYLOAD_BYTES.toLong()..MAX_PAYLOAD_BYTES.toLong()) { "Vault data size is invalid" }
         val payload = file.openRead().use { it.readBytes() }
-        require(payload.size.toLong() == storedLength) { "Vault data changed while being read" }
         try {
+            require(payload.size.toLong() == storedLength) { "Vault data changed while being read" }
             require(payload.size >= 1 + GCM_IV_BYTES + GCM_TAG_BYTES) { "Vault data is truncated" }
             require(payload[0] == FORMAT_VERSION) { "Unsupported vault format" }
             val iv = payload.copyOfRange(1, 1 + GCM_IV_BYTES)
