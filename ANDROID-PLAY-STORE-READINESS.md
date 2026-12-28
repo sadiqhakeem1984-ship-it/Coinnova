@@ -16,6 +16,10 @@ A native Android package must not simply expose the current web preview as a pro
 4. Add reproducible Android builds and CI only after the mobile architecture and security design are approved.
 5. Produce a signed Android App Bundle (.aab), enroll in Play App Signing, and use an internal testing track before closed/open testing and production rollout.
 
+## Android key-custody architecture
+
+See [ANDROID-KEY-CUSTODY-DESIGN.md](./ANDROID-KEY-CUSTODY-DESIGN.md) for the native Android Keystore design, WebView trust boundary, migration rules, threat model, and mandatory security tests. This is a design specification only; no native key-custody implementation exists yet.
+
 ## Required engineering work before a Play submission
 
 - Native Android project, Gradle wrapper, pinned SDK/toolchain and reproducible build.
