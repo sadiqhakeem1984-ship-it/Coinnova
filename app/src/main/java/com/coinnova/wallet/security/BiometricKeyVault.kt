@@ -68,16 +68,8 @@ internal class BiometricKeyVault(private val walletId: String) {
      * key (as UnrecoverableKeyException), not only during Cipher.init().
      * Normalize both paths so callers preserve ciphertext and request recovery.
      */
-    private fun normalizeKeyFailure(failure: GeneralSecurityException): GeneralSecurityException {
-        var cause: Throwable? = failure
-        while (cause != null) {
-            if (cause is KeyPermanentlyInvalidatedException || cause is UnrecoverableKeyException) {
-                return WalletKeyInvalidatedException(failure)
-            }
-            cause = cause.cause
-        }
-        return failure
-    }
+    private fun normalizeKeyFailure(failure: GeneralSecurityException): GeneralSecurityException =
+        normalizeBiometricKeyFailure(failure)
 
     /**
      * Shows a system-owned prompt and returns only the authenticated Cipher to
@@ -182,4 +174,17 @@ internal class BiometricKeyVault(private val walletId: String) {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val GCM_IV_BYTES = 12
     }
+}
+
+
+/** Shared, unit-testable classification for Android Keystore invalidation errors. */
+internal fun normalizeBiometricKeyFailure(failure: GeneralSecurityException): GeneralSecurityException {
+    var cause: Throwable? = failure
+    while (cause != null) {
+        if (cause is KeyPermanentlyInvalidatedException || cause is UnrecoverableKeyException) {
+            return WalletKeyInvalidatedException(failure)
+        }
+        cause = cause.cause
+    }
+    return failure
 }
