@@ -35,6 +35,21 @@ class KeystoreVaultTest {
         assertArrayEquals(expected, vault.loadSecret())
     }
 
+    @Test fun modifiedCiphertextIsRejected() {
+        vault.saveSecret(byteArrayOf(9, 8, 7, 6))
+        val payloadFile = File(directory, "wallet-secret.v1")
+        val tampered = payloadFile.readBytes()
+        tampered[tampered.lastIndex] = (tampered.last().toInt() xor 0x01).toByte()
+        payloadFile.writeBytes(tampered)
+
+        try {
+            vault.loadSecret()
+            throw AssertionError("Tampered ciphertext must not decrypt")
+        } catch (_: javax.crypto.AEADBadTagException) {
+            // AES-GCM authentication correctly rejects modified ciphertext.
+        }
+    }
+
     @Test fun missingSecretReturnsNull() {
         assertNull(vault.loadSecret())
     }
