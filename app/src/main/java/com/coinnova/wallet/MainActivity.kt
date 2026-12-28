@@ -13,13 +13,15 @@ import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
 import com.coinnova.wallet.security.KeystoreVault
 import com.coinnova.wallet.security.NativeWalletRecovery
+import com.coinnova.wallet.security.SensitiveCharArrayHandoff
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
 /**
- * Native-only biometric integration smoke screen.
- * Uses a synthetic marker, never a real mnemonic/private key.
+ * Test-only native screen for biometric storage and recovery-import smoke tests.
+ * The biometric record uses a synthetic marker; recovery import accepts published
+ * BIP-39 test vectors only, never a real wallet phrase or funds.
  */
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
@@ -29,7 +31,9 @@ class MainActivity : FragmentActivity() {
     private val importExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var importTask: Future<*>? = null
     private var recoveryPhraseInput: EditText? = null
-    @Volatile private var pendingRecoveryPhrase: CharArray? = null
+    // The Activity and worker never mutate the same CharArray: the worker claims
+    // a private copy under the handoff lock; onDestroy clears only an unclaimed input.
+    private val pendingRecoveryPhrase = SensitiveCharArrayHandoff()
     private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
@@ -71,11 +75,22 @@ class MainActivity : FragmentActivity() {
                     return@setOnClickListener
                 }
                 importInProgress = true
-                pendingRecoveryPhrase = phrase
+                pendingRecoveryPhrase.publish(phrase)
                 showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
                 importTask = importExecutor.submit {
                     try {
-                        val address = recoveryImport.importEthereumPhrase(phrase)
+                        val phraseForWorker = pendingRecoveryPhrase.claim(phrase)
+                            ?: throw java.util.concurrent.CancellationException("Recovery import cancelled")
+                        val address = try {
+                            if (Thread.currentThread().isInterrupted) {
+                                throw java.util.concurrent.CancellationException("Recovery import cancelled")
+                            }
+                            recoveryImport.importEthereumPhrase(phraseForWorker)
+                        } finally {
+                            // NativeWalletRecovery also clears this buffer; this outer
+                            // finally covers cancellation before that call begins.
+                            phraseForWorker.fill('\u0000')
+                        }
                         runOnUiThread {
                             importInProgress = false
                             showStatusIfActive("Recovery phrase imported securely. Ethereum address: $address")
@@ -88,8 +103,9 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                     } finally {
+                        // Also clear the UI-owned array if the task failed before claiming it.
                         phrase.fill('\u0000')
-                        if (pendingRecoveryPhrase === phrase) pendingRecoveryPhrase = null
+                        pendingRecoveryPhrase.clearIfPending(phrase)
                     }
                 }
             }
@@ -126,7 +142,7 @@ class MainActivity : FragmentActivity() {
                 textSize = 24f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Demo only. No wallet phrase, private key, or funds are used."
+                text = "Test only. Biometric storage uses a synthetic marker; recovery import uses published BIP-39 test vectors only. Never enter a real wallet phrase or use real funds."
                 textSize = 14f
             })
             addView(TextView(this@MainActivity).apply {
@@ -151,8 +167,9 @@ class MainActivity : FragmentActivity() {
         demoSecret.fill(0)
         recoveryPhraseInput?.text?.clear()
         recoveryPhraseInput = null
-        pendingRecoveryPhrase?.fill('\u0000')
-        pendingRecoveryPhrase = null
+        // If the worker already claimed the phrase, it owns a separate copy and
+        // NativeWalletRecovery clears that copy in its finally block.
+        pendingRecoveryPhrase.clear()
         importTask?.cancel(true)
         importTask = null
         importExecutor.shutdownNow()
