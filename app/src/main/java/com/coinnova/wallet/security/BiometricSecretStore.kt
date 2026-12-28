@@ -15,11 +15,18 @@ import javax.crypto.Cipher
  * Secret bytes are delivered only to trusted native callbacks after the
  * CryptoObject prompt succeeds. Never pass callbacks or returned bytes to JS.
  */
+private const val BIOMETRIC_FORMAT_VERSION: Byte = 1
+private const val BIOMETRIC_GCM_IV_BYTES = 12
+private const val BIOMETRIC_GCM_TAG_BYTES = 16
+private const val BIOMETRIC_MAX_SECRET_BYTES = 16 * 1024
+private const val BIOMETRIC_MIN_PAYLOAD_BYTES = 1 + BIOMETRIC_GCM_IV_BYTES + BIOMETRIC_GCM_TAG_BYTES
+private const val BIOMETRIC_MAX_PAYLOAD_BYTES = BIOMETRIC_MIN_PAYLOAD_BYTES + BIOMETRIC_MAX_SECRET_BYTES
+
 internal fun validateBiometricEnvelope(payload: ByteArray) {
-    require(payload.size in MIN_PAYLOAD_BYTES..MAX_PAYLOAD_BYTES) {
+    require(payload.size in BIOMETRIC_MIN_PAYLOAD_BYTES..BIOMETRIC_MAX_PAYLOAD_BYTES) {
         "Biometric wallet data size is invalid"
     }
-    require(payload[0] == FORMAT_VERSION) {
+    require(payload[0] == BIOMETRIC_FORMAT_VERSION) {
         "Biometric wallet data format is unsupported"
     }
 }
@@ -167,11 +174,10 @@ internal class BiometricSecretStore(
     }
 
     private companion object {
-        const val FORMAT_VERSION: Byte = 1
-        const val GCM_IV_BYTES = 12
-        const val GCM_TAG_BYTES = 16
-        const val MAX_SECRET_BYTES = 16 * 1024
-        const val MIN_PAYLOAD_BYTES = 1 + GCM_IV_BYTES + GCM_TAG_BYTES
-        const val MAX_PAYLOAD_BYTES = MIN_PAYLOAD_BYTES + MAX_SECRET_BYTES
+        const val FORMAT_VERSION: Byte = BIOMETRIC_FORMAT_VERSION
+        const val GCM_IV_BYTES = BIOMETRIC_GCM_IV_BYTES
+        const val MAX_SECRET_BYTES = BIOMETRIC_MAX_SECRET_BYTES
+        const val MIN_PAYLOAD_BYTES = BIOMETRIC_MIN_PAYLOAD_BYTES
+        const val MAX_PAYLOAD_BYTES = BIOMETRIC_MAX_PAYLOAD_BYTES
     }
 }
