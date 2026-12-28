@@ -67,8 +67,8 @@ class KeystoreVaultTest {
         try {
             otherWallet.loadSecret()
             throw AssertionError("Wallet-bound ciphertext must not decrypt under another wallet ID")
-        } catch (_: javax.crypto.AEADBadTagException) {
-            // AAD binds the ciphertext to its wallet identifier.
+        } catch (_: java.security.GeneralSecurityException) {
+            // The second wallet has a different non-exportable Keystore key.
         } finally {
             otherWallet.deleteSecret()
             swapped.delete()
