@@ -46,6 +46,22 @@ class KeystoreVaultTest {
         assertArrayEquals(original, vault.loadSecret())
     }
 
+    @Test fun separateVaultInstancesCannotOverwriteAnExistingWallet() {
+        val firstVault = KeystoreVault(directory, "test-wallet")
+        val secondVault = KeystoreVault(directory, "test-wallet")
+        val original = byteArrayOf(6, 2, 6, 4)
+        firstVault.saveSecretIfAbsent(original)
+
+        try {
+            secondVault.saveSecretIfAbsent(byteArrayOf(1, 1, 1))
+            throw AssertionError("A second vault instance must not overwrite an existing wallet")
+        } catch (_: IllegalStateException) {
+            // The process-wide write lock protects the check-and-write operation.
+        }
+
+        assertArrayEquals(original, vault.loadSecret())
+    }
+
     @Test fun savesAndRestoresSecretWithoutChangingBytes() {
         val expected = ByteArray(32) { (it + 1).toByte() }
         vault.saveSecret(expected)
