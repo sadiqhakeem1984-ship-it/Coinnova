@@ -4,9 +4,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyStore
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +84,40 @@ class KeystoreVaultTest {
         deletingVault.deleteSecret()
 
         assertNull(vault.loadSecret())
+    }
+
+    @Test fun concurrentReadsAndWritesAcrossVaultInstancesRemainConsistent() {
+        val writerVault = KeystoreVault(directory, "test-wallet")
+        val first = byteArrayOf(1, 2, 3, 4)
+        val second = byteArrayOf(5, 6, 7, 8)
+        vault.saveSecret(first)
+
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val writer = executor.submit {
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                repeat(30) { index ->
+                    writerVault.saveSecret(if (index % 2 == 0) second else first)
+                }
+            }
+            val reader = executor.submit {
+                assertTrue(start.await(5, TimeUnit.SECONDS))
+                repeat(30) {
+                    val loaded = vault.loadSecret()
+                    assertTrue(
+                        "A read must return one complete committed value",
+                        loaded != null && (loaded.contentEquals(first) || loaded.contentEquals(second))
+                    )
+                }
+            }
+
+            start.countDown()
+            writer.get(30, TimeUnit.SECONDS)
+            reader.get(30, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     @Test fun savesAndRestoresSecretWithoutChangingBytes() {
