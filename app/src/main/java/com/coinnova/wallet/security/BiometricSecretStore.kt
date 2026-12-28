@@ -207,7 +207,13 @@ internal class BiometricSecretStore(
             output.fd.sync()
             file.finishWrite(output)
         } catch (failure: Exception) {
-            if (output != null) file.failWrite(output)
+            if (output != null) {
+                try {
+                    file.failWrite(output)
+                } catch (rollbackFailure: Exception) {
+                    failure.addSuppressed(rollbackFailure)
+                }
+            }
             throw failure
         }
     }
