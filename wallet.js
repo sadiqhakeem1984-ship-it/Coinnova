@@ -1,5 +1,4 @@
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm";
-import { TronWeb } from "https://cdn.jsdelivr.net/npm/tronweb@6.0.4/+esm";
 import * as btc from "https://cdn.jsdelivr.net/npm/@scure/btc-signer@2.5.0/+esm";
 import { HDKey } from "https://cdn.jsdelivr.net/npm/@scure/bip32@1.6.2/+esm";
 import { mnemonicToSeed } from "https://cdn.jsdelivr.net/npm/@scure/bip39@1.5.4/+esm";
@@ -217,6 +216,8 @@ $("sendTron").onclick=async()=>{
   let broadcastTxID=null;
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
+    status("Loading TRON signing module…");
+    const { TronWeb } = await import("https://cdn.jsdelivr.net/npm/tronweb@6.0.4/+esm");
     const to=$("tronSendTo").value.trim();
     const amountText=$("tronSendAmount").value.trim();
     const from=$("tronAddress").textContent.trim();
@@ -246,7 +247,7 @@ $("sendTron").onclick=async()=>{
     const unsigned=await post("/wallet/createtransaction",{owner_address:from,to_address:to,amount:Number(amountSun),visible:true});
     const expected={from,to,amountSun,nowMs:Date.now()};
     const checked=window.coinNovaTronGuards.validateTronUnsignedTransfer(unsigned,expected);
-    if(typeof unsigned.raw_data_hex!=="string"||! /^[0-9a-f]+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
+    if(typeof unsigned.raw_data_hex!=="string"||! /^(?:[0-9a-f]{2})+$/i.test(unsigned.raw_data_hex))throw new Error("TRON node omitted valid transaction bytes.");
     const computedTxID=hex(sha256(Uint8Array.from(unsigned.raw_data_hex.match(/.{2}/g),b=>parseInt(b,16))));
     if(computedTxID.toLowerCase()!==checked.txID)throw new Error("Transaction ID does not match the unsigned transaction bytes.");
     const freeRemaining=Math.max(0,(resources.freeNetLimit||0)-(resources.freeNetUsed||0));
