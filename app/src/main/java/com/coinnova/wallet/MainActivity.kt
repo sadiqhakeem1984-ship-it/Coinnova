@@ -1,6 +1,7 @@
 package com.coinnova.wallet
 
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -35,6 +36,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
         recoveryImport = NativeWalletRecovery(KeystoreVault(noBackupFilesDir, "primary"))
         status = TextView(this).apply {
@@ -42,7 +44,7 @@ class MainActivity : FragmentActivity() {
             text = "Checking strong biometric availability…"
         }
 
-        recoveryPhraseInput = EditText(this).apply {
+        val phraseInput = EditText(this).apply {
             hint = "Enter 12, 15, 18, 21, or 24 recovery words"
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
@@ -54,12 +56,13 @@ class MainActivity : FragmentActivity() {
             setSaveEnabled(false)
             importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
+        recoveryPhraseInput = phraseInput
         val importButton = Button(this).apply {
             text = "Import recovery phrase securely"
             setOnClickListener {
                 if (importInProgress) return@setOnClickListener
                 val input = recoveryPhraseInput?.text
-                val phrase = input?.let { editable -> CharArray(editable.length).also(editable::getChars) } ?: charArrayOf()
+                val phrase = input?.let { editable -> CharArray(editable.length).also { chars -> editable.getChars(0, editable.length, chars, 0) } } ?: charArrayOf()
                 input?.clear()
                 if (phrase.isEmpty() || phrase.all { it.isWhitespace() }) {
                     phrase.fill('\\u0000')
@@ -127,7 +130,7 @@ class MainActivity : FragmentActivity() {
                 text = "TEST ONLY: use a published BIP-39 test phrase, never a real wallet phrase. Standard Ethereum path only; optional BIP-39 passphrase is not supported. Phrase stays in native Android code and is not sent to WebView or JavaScript."
                 textSize = 14f
             })
-            addView(recoveryPhraseInput)
+            addView(phraseInput)
             addView(importButton)
             addView(status)
             addView(saveButton)
