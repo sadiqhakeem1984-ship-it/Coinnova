@@ -56,6 +56,11 @@ internal class BiometricSecretStore(
     ): BiometricPrompt {
         require(secret.isNotEmpty()) { "Secret must not be empty" }
         require(secret.size <= MAX_SECRET_BYTES) { "Secret is too large" }
+        synchronized(STORE_FILE_LOCK) {
+            check(!file.baseFile.exists()) {
+                "A biometric wallet already exists; replacement requires a separate recovery-confirmed flow"
+            }
+        }
         val pendingSecret = secret.copyOf()
         val cipher = try {
             keyVault.newEncryptionCipher()
@@ -200,6 +205,9 @@ internal class BiometricSecretStore(
     }
 
     private fun writeAtomically(payload: ByteArray) = synchronized(STORE_FILE_LOCK) {
+        check(!file.baseFile.exists()) {
+            "A biometric wallet already exists; refusing to overwrite wallet ciphertext"
+        }
         var output: java.io.FileOutputStream? = null
         try {
             output = file.startWrite()
