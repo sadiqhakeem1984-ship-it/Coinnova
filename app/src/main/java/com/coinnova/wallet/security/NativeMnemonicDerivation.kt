@@ -1,0 +1,78 @@
+package com.coinnova.wallet.security
+
+import org.web3j.crypto.Bip32ECKeyPair
+import org.web3j.crypto.MnemonicUtils
+
+/**
+ * Native-only BIP-39/BIP-32 foundation.
+ *
+ * Keep this API inside trusted Android code. Never send mnemonic, passphrase,
+ * seed bytes, or the returned private-key-bearing key pair to JavaScript/WebView.
+ * Callers must persist secrets only through the native Keystore vault.
+ */
+internal object NativeMnemonicDerivation {
+    private const val HARDENED_BIT = 0x80000000.toInt()
+    private const val MAX_PATH_DEPTH = 10
+
+    /** Validates BIP-39 word count and checksum without returning secret material. */
+    fun isValidMnemonic(mnemonic: String): Boolean {
+        val normalized = normalizeMnemonic(mnemonic) ?: return false
+        return try {
+            MnemonicUtils.validateMnemonic(normalized)
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    /**
+     * Derives a BIP-32 node for a canonical path such as m/44'/60'/0'/0/0.
+     * The returned object contains private key material and must remain native-only.
+     */
+    fun deriveNode(
+        mnemonic: String,
+        passphrase: String = "",
+        derivationPath: String = "m/44'/60'/0'/0/0"
+    ): Bip32ECKeyPair {
+        val normalized = normalizeMnemonic(mnemonic)
+            ?: throw IllegalArgumentException("Recovery phrase format is invalid")
+        require(MnemonicUtils.validateMnemonic(normalized)) {
+            "Recovery phrase checksum is invalid"
+        }
+
+        val seed = MnemonicUtils.generateSeed(normalized, passphrase)
+        try {
+            val master = Bip32ECKeyPair.generateKeyPair(seed)
+            return Bip32ECKeyPair.deriveKeyPair(master, parsePath(derivationPath))
+        } finally {
+            seed.fill(0)
+        }
+    }
+
+    internal fun parsePath(path: String): IntArray {
+        require(path.startsWith("m/")) { "Derivation path must start with m/" }
+        val segments = path.substring(2).split('/')
+        require(segments.isNotEmpty() && segments.size <= MAX_PATH_DEPTH) {
+            "Derivation path depth is invalid"
+        }
+        return segments.map { segment ->
+            val hardened = segment.endsWith("'")
+            val numberText = if (hardened) segment.dropLast(1) else segment
+            require(numberText.isNotEmpty() && numberText.all { it in '0'..'9' }) {
+                "Derivation path component is invalid"
+            }
+            val index = numberText.toLongOrNull()
+                ?: throw IllegalArgumentException("Derivation path component is out of range")
+            require(index in 0..0x7fffffffL) { "Derivation path component is out of range" }
+            val value = index.toInt()
+            if (hardened) value or HARDENED_BIT else value
+        }.toIntArray()
+    }
+
+    private fun normalizeMnemonic(mnemonic: String): String? {
+        if (mnemonic.length !in 1..512) return null
+        val words = mnemonic.trim().lowercase().split(Regex("\\s+"))
+        if (words.size !in setOf(12, 15, 18, 21, 24)) return null
+        if (words.any { it.isBlank() || it.length > 16 }) return null
+        return words.joinToString(" ")
+    }
+}
