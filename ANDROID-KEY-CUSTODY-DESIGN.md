@@ -1,6 +1,6 @@
 # CoinNova Android key-custody architecture (security gate)
 
-**Status: design only; no Android code or production key storage is implemented by this document.**
+**Status: initial Android Keystore vault implementation exists on PR #27; this design remains the security target and the implementation is not production-ready.**
 **Current app remains a browser/testnet prototype. Do not import real funds or use a recovery phrase in an unreviewed build.**
 
 ## Decision
@@ -61,7 +61,7 @@ Migration must be explicit and user-controlled:
 ## Implementation sequence (do not skip)
 
 1. Create a native Android project with pinned Gradle/Android Gradle Plugin/Kotlin/SDK versions and CI build.
-2. Implement a small Kotlin Keystore storage module with instrumentation tests for create/encrypt/decrypt, IV uniqueness, AAD mismatch, tamper rejection, lock, key invalidation, and backup behavior. No chain signing yet.
+2. Complete and independently review the Kotlin Keystore storage module. The PR #27 foundation currently covers encrypt/decrypt, per-wallet key isolation, fresh GCM IVs, ciphertext tamper rejection, bounded envelope parsing, and delete behavior. Add device-authentication gating, key invalidation, backup/restore, and supported-device instrumentation coverage. No chain signing yet.
 3. Add native BIP-39/BIP-32 derivation and verify published test vectors against the current implementation.
 4. Add typed chain-specific transaction-intent validators and native signing one chain at a time. No generic signing endpoint.
 5. Build a minimal WebView shell with local assets, strict CSP, narrow bridge and hostile-input tests.
@@ -71,7 +71,7 @@ Migration must be explicit and user-controlled:
 ## Release blockers
 
 - [ ] Native Android project and reproducible CI build exist.
-- [ ] Keystore storage module passes instrumentation tests on supported Android versions.
+- [ ] Keystore storage module passes instrumentation tests on supported Android versions, including device-authentication gating, key invalidation, backup/restore and failure recovery.
 - [ ] No mnemonic/seed/private key crosses into JavaScript or WebView.
 - [ ] Native transaction validation and confirmation are independently tested per chain.
 - [ ] Backup, migration, device-loss and key-invalidation flows are tested.
