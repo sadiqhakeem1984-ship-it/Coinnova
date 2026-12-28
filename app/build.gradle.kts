@@ -18,6 +18,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    packaging {
+        resources {
+            // Tuweni publishes the same non-runtime disclaimer resource in multiple modules.
+            pickFirsts += "META-INF/DISCLAIMER"
+        }
+    }
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
