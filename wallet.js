@@ -8,6 +8,7 @@ import { keccak_256 } from "https://cdn.jsdelivr.net/npm/@noble/hashes@1.5.0/sha
 import { secp256k1 } from "https://cdn.jsdelivr.net/npm/@noble/curves@1.7.0/secp256k1/+esm";
 
 const STORE_KEY = "coinnova.encryptedWallet.v1";
+const parseDecimalUnits = (...args) => window.coinNovaParseDecimalUnits(...args);
 const NETWORKS = {
   sepolia: { label:"Ethereum Sepolia", symbol:"ETH", chainId:11155111, rpc:"https://ethereum-sepolia-rpc.publicnode.com", explorer:"https://sepolia.etherscan.io" },
   bnb: { label:"BNB Smart Chain Testnet", symbol:"tBNB", chainId:97, rpc:"https://bsc-testnet-rpc.publicnode.com", explorer:"https://testnet.bscscan.com" }
@@ -229,7 +230,7 @@ $("send").onclick=async()=>{
     const p=await provider();
     const actualNetwork=await p.getNetwork();
     if(Number(actualNetwork.chainId)!==n.chainId)throw new Error("RPC network mismatch. Transaction cancelled.");
-    const value=ethers.parseEther(amount);
+    const value=parseDecimalUnits(amount,18);
     const balance=await p.getBalance(activeWallet.address);
     if(balance<value)throw new Error("Insufficient "+n.symbol+" balance for this amount.");
     const request={to,value};
