@@ -1,17 +1,126 @@
 package com.coinnova.wallet
 
-import android.app.Activity
 import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.biometric.BiometricManager
+import androidx.fragment.app.FragmentActivity
+import com.coinnova.wallet.security.BiometricSecretStore
 
-/** Minimal native shell. Wallet UI/WebView integration is intentionally not enabled yet. */
-class MainActivity : Activity() {
+/**
+ * Native-only biometric integration smoke screen.
+ * Uses a synthetic marker, never a real mnemonic/private key.
+ */
+class MainActivity : FragmentActivity() {
+    private lateinit var store: BiometricSecretStore
+    private lateinit var status: TextView
+
+    private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
+        .toByteArray(Charsets.UTF_8)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(TextView(this).apply {
-            text = "CoinNova\nSecure Android foundation"
-            textSize = 22f
+        store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
+        status = TextView(this).apply {
+            textSize = 16f
+            text = "Checking strong biometric availability…"
+        }
+
+        val saveButton = Button(this).apply {
+            text = "Save demo record with biometric"
+            setOnClickListener { saveDemoRecord() }
+        }
+        val unlockButton = Button(this).apply {
+            text = "Unlock demo record with biometric"
+            setOnClickListener { unlockDemoRecord() }
+        }
+        val deleteButton = Button(this).apply {
+            text = "Delete demo record"
+            setOnClickListener {
+                try {
+                    store.delete()
+                    status.text = "Demo record and its device key deleted."
+                } catch (failure: Exception) {
+                    status.text = "Delete failed: ${failure.message ?: "unknown error"}"
+                }
+            }
+        }
+
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(32, 48, 32, 32)
+            addView(TextView(this@MainActivity).apply {
+                text = "CoinNova\nBiometric storage test"
+                textSize = 24f
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Demo only. No wallet phrase, private key, or funds are used."
+                textSize = 14f
+            })
+            addView(status)
+            addView(saveButton)
+            addView(unlockButton)
+            addView(deleteButton)
         })
+        updateBiometricAvailability()
+    }
+
+    private fun updateBiometricAvailability() {
+        val result = store.canAuthenticate(this)
+        status.text = when (result) {
+            BiometricManager.BIOMETRIC_SUCCESS -> "Strong biometric authentication is available."
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
+                "No strong biometric is enrolled. Enroll one in Android settings to test."
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
+                "This device has no biometric hardware supported by this flow."
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
+                "Biometric hardware is temporarily unavailable."
+            else -> "Strong biometric authentication unavailable (status $result)."
+        }
+    }
+
+    private fun saveDemoRecord() {
+        if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
+            updateBiometricAvailability()
+            return
+        }
+        val input = demoSecret.copyOf()
+        try {
+            store.beginSave(
+                activity = this,
+                secret = input,
+                onSaved = { status.text = "Demo record encrypted and saved after biometric approval." },
+                onError = { _, message -> status.text = "Biometric save failed: $message" },
+                onFailed = { status.text = "Biometric not recognized. You can try again." }
+            )
+        } catch (failure: Exception) {
+            status.text = "Could not start biometric save: ${failure.message ?: "unknown error"}"
+        } finally {
+            input.fill(0)
+        }
+    }
+
+    private fun unlockDemoRecord() {
+        if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
+            updateBiometricAvailability()
+            return
+        }
+        try {
+            store.beginLoad(
+                activity = this,
+                onLoaded = { unlocked ->
+                    status.text = if (unlocked.contentEquals(demoSecret)) {
+                        "Biometric unlock verified. Demo secret matched; bytes cleared."
+                    } else {
+                        "Biometric unlock returned unexpected demo data."
+                    }
+                },
+                onError = { _, message -> status.text = "Biometric unlock failed: $message" },
+                onFailed = { status.text = "Biometric not recognized. You can try again." }
+            )
+        } catch (failure: Exception) {
+            status.text = "Could not unlock demo record: ${failure.message ?: "unknown error"}"
+        }
     }
 }
