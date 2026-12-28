@@ -220,7 +220,7 @@ $("sendTron").onclick=async()=>{
     const to=$("tronSendTo").value.trim();
     const amountText=$("tronSendAmount").value.trim();
     const from=$("tronAddress").textContent.trim();
-    if(!window.coinNovaTronGuards?.isBase58TronAddress(from)||!window.coinNovaTronGuards.isBase58TronAddress(to))throw new Error("Enter a valid TRON Nile Base58 address.");
+    if(!window.coinNovaTronGuards?.isBase58TronAddress(from)||!TronWeb.isAddress(to))throw new Error("Enter a valid TRON Base58Check recipient address.");
     const amountSun=window.coinNovaTronGuards.parseTrxSun(amountText);
     if(amountSun>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("Amount is too large for the TRON node API.");
     const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
