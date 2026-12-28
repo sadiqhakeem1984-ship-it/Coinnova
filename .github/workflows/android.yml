@@ -27,5 +27,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Run Android unit and instrumentation compile checks
+      - name: Build Android app and instrumentation test APK
         run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run Keystore instrumentation tests on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
