@@ -92,7 +92,7 @@ internal class TestnetWalletProvisioner(
         val phrase = try {
             normalizePhrase(String(phraseChars))
         } finally {
-            phraseChars.fill('\\u0000')
+            phraseChars.fill('\u0000')
         }
         require(MnemonicUtils.validateMnemonic(phrase)) { "Recovery phrase checksum is invalid" }
         val address = deriveAddress(phrase, path)
@@ -149,7 +149,7 @@ internal class TestnetWalletProvisioner(
             .trim().lowercase(Locale.ROOT)
         val words = normalized.split(Regex("\\s+"))
         require(words.size in setOf(12, 15, 18, 21, 24) && words.none { it.isBlank() }) {
-            "A valid 12-word BIP-39 recovery phrase is required"
+            "A valid BIP-39 recovery phrase is required"
         }
         return words.joinToString(" ")
     }
