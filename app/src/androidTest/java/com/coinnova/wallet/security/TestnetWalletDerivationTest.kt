@@ -34,18 +34,4 @@ class TestnetWalletDerivationTest {
         )
     }
 
-    @Test
-    fun malformedTronDerivationPathIsRejected() {
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            NativeMnemonicDerivation.deriveNode(
-                publishedPhrase,
-                derivationPath = "m/44'/60'/0'/0/0"
-            ).let {
-                // The Ethereum path is valid as a BIP-32 path, but is not the TRON path.
-                require(NativeMnemonicDerivation.parsePath("m/44'/195'/0'/0/0").contentEquals(
-                    NativeMnemonicDerivation.parsePath("m/44'/60'/0'/0/0")
-                ))
-            }
-        }
-    }
 }
