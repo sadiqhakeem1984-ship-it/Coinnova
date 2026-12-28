@@ -1,0 +1,67 @@
+package com.coinnova.wallet.security
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NativeWalletRecoveryTest {
+    private val walletId = "native-recovery-import-test"
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val directory = File(context.noBackupFilesDir, "native-recovery-import-test").apply {
+        mkdirs()
+    }
+    private val vault = KeystoreVault(directory, walletId)
+    private val recovery = NativeWalletRecovery(vault)
+    private val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+
+    @After
+    fun tearDown() {
+        vault.deleteSecret()
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun importsValidPhraseAndReturnsOnlyExpectedPublicAddress() {
+        val address = recovery.importEthereumPhrase(phrase)
+        assertEquals("0x9858EfFD232B4033E47d90003D41EC34EcaEda94", address)
+        assertTrue(vault.hasSecret())
+    }
+
+    @Test
+    fun normalizesWhitespaceAndUnicodeBeforeValidationAndStorage() {
+        val address = recovery.importEthereumPhrase("  ABANDON   abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ")
+        assertEquals("0x9858EfFD232B4033E47d90003D41EC34EcaEda94", address)
+        val stored = vault.loadSecret()
+        try {
+            assertEquals(phrase, stored?.toString(Charsets.UTF_8))
+        } finally {
+            stored?.fill(0)
+        }
+    }
+
+    @Test
+    fun rejectsInvalidChecksumWithoutCreatingVaultRecord() {
+        val invalid = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"
+        assertThrows(IllegalArgumentException::class.java) {
+            recovery.importEthereumPhrase(invalid)
+        }
+        assertFalse(vault.hasSecret())
+    }
+
+    @Test
+    fun refusesToOverwriteExistingWalletWithoutExplicitConfirmation() {
+        recovery.importEthereumPhrase(phrase)
+        assertThrows(IllegalArgumentException::class.java) {
+            recovery.importEthereumPhrase(phrase)
+        }
+        assertTrue(vault.hasSecret())
+    }
+}
