@@ -4,6 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 import org.web3j.crypto.Bip32ECKeyPair
 import org.web3j.crypto.MnemonicUtils
+import org.web3j.crypto.Keys
 
 /**
  * Native-only BIP-39/BIP-32 foundation.
@@ -42,6 +43,22 @@ internal object NativeMnemonicDerivation {
         } finally {
             seed.fill(0)
         }
+    }
+
+    /**
+     * Derives an Ethereum public address without returning a private-key-bearing
+     * key pair to the caller. Keep this operation native-only.
+     *
+     * JVM BigInteger internals cannot be reliably zeroized; minimize key lifetime
+     * and never log, serialize, or pass the derived node outside this module.
+     */
+    fun deriveEthereumAddress(
+        mnemonic: String,
+        passphrase: String = "",
+        derivationPath: String = "m/44'/60'/0'/0/0"
+    ): String {
+        val node = deriveNode(mnemonic, passphrase, derivationPath)
+        return Keys.toChecksumAddress(Keys.getAddress(node.privateKey))
     }
 
     /**
