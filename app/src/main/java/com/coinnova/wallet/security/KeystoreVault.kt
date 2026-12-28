@@ -40,6 +40,17 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     @Synchronized
     fun hasSecret(): Boolean = file.baseFile.exists()
 
+    /**
+     * Saves only when no wallet record exists. The check and write share this
+     * vault instance's monitor so concurrent native import calls cannot overwrite.
+     */
+    @Synchronized
+    @Throws(IOException::class, GeneralSecurityException::class)
+    fun saveSecretIfAbsent(secret: ByteArray) {
+        check(!file.baseFile.exists()) { "A wallet is already stored on this device" }
+        saveSecret(secret)
+    }
+
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun saveSecret(secret: ByteArray) {
