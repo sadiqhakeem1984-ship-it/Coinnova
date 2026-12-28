@@ -32,7 +32,7 @@ internal class NativeWalletRecovery(private val vault: KeystoreVault) {
         try {
             return importEthereumPhrase(phraseString, replaceExisting)
         } finally {
-            recoveryPhrase.fill('\\u0000')
+            recoveryPhrase.fill('\u0000')
         }
     }
 
