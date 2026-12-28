@@ -13,7 +13,6 @@ import org.tron.trident.core.key.KeyPair
 import org.tron.trident.proto.Chain
 import org.tron.trident.proto.Contract
 import org.tron.trident.proto.Response
-import com.google.protobuf.InvalidProtocolBufferException
 
 /**
  * Testnet-only native TRX transfer path using the official Trident SDK.
@@ -36,10 +35,7 @@ internal class TronNileTransferPipeline(
         onError: (String) -> Unit,
         onBiometricFailed: () -> Unit
     ): BiometricPrompt {
-        require(senderAddress.matches(Regex("^T[1-9A-HJ-NP-Za-km-z]{33}$"))) { "Sender TRON address is invalid" }
-        require(recipientAddress.matches(Regex("^T[1-9A-HJ-NP-Za-km-z]{33}$"))) { "Recipient TRON address is invalid" }
-        require(senderAddress != recipientAddress) { "Self-transfer is not supported" }
-        require(amountSun in 1L..1_000_000_000_000_000L) { "TRX amount is outside the allowed range" }
+        TronNileTransferPolicy.validate(senderAddress, recipientAddress, amountSun)
 
         return store.beginLoad(
             activity = activity,
@@ -48,7 +44,7 @@ internal class TronNileTransferPipeline(
                 executor.execute {
                     var client: ApiWrapper? = null
                     var keyPair: KeyPair? = null
-                    var finished = AtomicBoolean(false)
+                    val finished = AtomicBoolean(false)
                     try {
                         val mnemonic = String(phraseBytes, Charsets.UTF_8)
                         require(NativeMnemonicDerivation.isValidMnemonic(mnemonic)) {
