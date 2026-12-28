@@ -119,4 +119,34 @@ class NativeWalletRecoveryTest {
         }
         assertTrue(vault.hasSecret())
     }
+    @Test
+    fun handoffGivesWorkerAnIndependentCopyAndClearsActivityBuffer() {
+        val handoff = SensitiveCharArrayHandoff()
+        val activityBuffer = phrase.toCharArray()
+
+        handoff.publish(activityBuffer)
+        val workerBuffer = handoff.claim(activityBuffer)
+
+        assertTrue(workerBuffer != null)
+        assertTrue(activityBuffer.all { it == '\u0000' })
+        assertEquals(phrase, workerBuffer?.concatToString())
+
+        // Activity teardown must not mutate the buffer already owned by the worker.
+        handoff.clear()
+        assertEquals(phrase, workerBuffer?.concatToString())
+        workerBuffer?.fill('\u0000')
+    }
+
+    @Test
+    fun teardownBeforeWorkerClaimsPhraseClearsItAndPreventsClaim() {
+        val handoff = SensitiveCharArrayHandoff()
+        val activityBuffer = phrase.toCharArray()
+
+        handoff.publish(activityBuffer)
+        handoff.clear()
+
+        assertTrue(activityBuffer.all { it == '\u0000' })
+        assertEquals(null, handoff.claim(activityBuffer))
+    }
+
 }
