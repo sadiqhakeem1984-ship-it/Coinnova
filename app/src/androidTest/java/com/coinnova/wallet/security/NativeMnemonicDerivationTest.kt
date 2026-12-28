@@ -89,5 +89,8 @@ class NativeMnemonicDerivationTest {
         assertThrows(IllegalArgumentException::class.java) {
             NativeMnemonicDerivation.parsePath("m/2147483648/0")
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeMnemonicDerivation.parsePath("m/044'/60'/0'/0/0")
+        }
     }
 }
