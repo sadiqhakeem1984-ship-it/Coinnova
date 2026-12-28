@@ -235,12 +235,15 @@ $("sendTron").onclick=async()=>{
       return data;
     };
     status("Checking TRON Nile balance and bandwidth resources…");
-    const [account,resources,parameters]=await Promise.all([
+    const [account,recipientAccount,resources,parameters]=await Promise.all([
       post("/wallet/getaccount",{address:from,visible:true}),
+      post("/wallet/getaccount",{address:to,visible:true}),
       post("/wallet/getaccountresource",{address:from,visible:true}),
       post("/wallet/getchainparameters",{})
     ]);
+    if(!account.address)throw new Error("Sender account is not active on TRON Nile. Fund it with testnet TRX first.");
     const balance=BigInt(account.balance||0);
+    if(!recipientAccount.address)throw new Error("Recipient account is not activated on TRON Nile. Activate it first to avoid an unpriced account-creation fee.");
     if(balance<amountSun)throw new Error("Insufficient TRX balance for this amount.");
     const feeParameter=parameters.chainParameter?.find(p=>p.key==="getTransactionFee")?.value;
     if(!Number.isSafeInteger(feeParameter)||feeParameter<0)throw new Error("Could not safely read the current TRON bandwidth fee. Transfer cancelled.");
@@ -264,6 +267,8 @@ $("sendTron").onclick=async()=>{
     if(!Array.isArray(signed.signature)||signed.signature.length!==1)throw new Error("Local signing did not produce exactly one signature.");
     if(signed.txID!==checked.txID)throw new Error("Signed transaction ID changed. Nothing was broadcast.");
     status("Broadcasting signed TRON Nile transaction…");
+    // Set the known txID before network I/O: a timeout may occur after the node accepts it.
+    broadcastTxID=checked.txID;
     const broadcast=await post("/wallet/broadcasttransaction",signed);
     const accepted=window.coinNovaTronGuards.validateTronBroadcastResponse(broadcast);
     if(accepted.txID!==checked.txID)throw new Error("Broadcast returned a different transaction ID. Check the original transaction before retrying.");
