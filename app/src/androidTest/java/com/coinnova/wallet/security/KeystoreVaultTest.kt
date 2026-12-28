@@ -62,6 +62,17 @@ class KeystoreVaultTest {
         assertArrayEquals(original, vault.loadSecret())
     }
 
+    @Test fun replacementWriteFromAnotherVaultInstanceIsVisibleToOriginalVault() {
+        val replacementVault = KeystoreVault(directory, "test-wallet")
+        val original = byteArrayOf(1, 3, 3, 7)
+        val replacement = byteArrayOf(2, 4, 6, 8)
+        vault.saveSecret(original)
+
+        replacementVault.saveSecret(replacement)
+
+        assertArrayEquals(replacement, vault.loadSecret())
+    }
+
     @Test fun savesAndRestoresSecretWithoutChangingBytes() {
         val expected = ByteArray(32) { (it + 1).toByte() }
         vault.saveSecret(expected)
