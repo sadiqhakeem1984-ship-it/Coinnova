@@ -38,6 +38,28 @@ class NativeMnemonicDerivationTest {
         }
     }
 
+    @Test fun bip32MatchesPublishedMasterAndHardenedChildVectorOne() {
+        val seed = "000102030405060708090a0b0c0d0e0f"
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        try {
+            val master = org.web3j.crypto.Bip32ECKeyPair.generateKeyPair(seed)
+            assertEquals(
+                "e8f32e723decf4051aefac8e2c93c9c5b214313817cdb01a1494b917c8436b35",
+                master.privateKey.toString(16).padStart(64, '0')
+            )
+            val child = org.web3j.crypto.Bip32ECKeyPair.deriveKeyPair(
+                master,
+                intArrayOf(0x80000000.toInt())
+            )
+            assertEquals(
+                "edb2e14f9ee77d26dd93b4ecede8d16ed408ce149b6cd80b0715a2d911a0afea",
+                child.privateKey.toString(16).padStart(64, '0')
+            )
+        } finally {
+            seed.fill(0)
+        }
+    }
+
     @Test fun bip32DerivesStandardEthereumAccountPathNatively() {
         val node = NativeMnemonicDerivation.deriveNode(validVector, "", "m/44'/60'/0'/0/0")
         assertNotNull(node)
