@@ -87,6 +87,9 @@ internal object NativeMnemonicDerivation {
             require(numberText.isNotEmpty() && numberText.all { it in '0'..'9' }) {
                 "Derivation path component is invalid"
             }
+            require(numberText == "0" || !numberText.startsWith('0')) {
+                "Derivation path component is not canonical"
+            }
             val index = numberText.toLongOrNull()
                 ?: throw IllegalArgumentException("Derivation path component is out of range")
             require(index in 0..0x7fffffffL) { "Derivation path component is out of range" }
