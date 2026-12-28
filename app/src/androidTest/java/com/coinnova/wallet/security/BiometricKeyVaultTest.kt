@@ -4,10 +4,14 @@ import android.os.Build
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.fragment.app.FragmentActivity
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,4 +81,33 @@ class BiometricKeyVaultTest {
             assertEquals("Authentication must be required for every use", -1, keyInfo.javaClass.getMethod("getUserAuthenticationValidityDurationSeconds").invoke(keyInfo) as Int)
         }
     }
+    @Test fun missingBiometricDeviceKeyPreservesEncryptedRecordForRecovery() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(context.noBackupFilesDir, "biometric-key-vault-test").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val payloadFile = File(directory, "biometric-wallet-$walletId.v1")
+        val syntheticEnvelope = ByteArray(1 + 12 + 16).apply { this[0] = 1 }
+        payloadFile.writeBytes(syntheticEnvelope)
+        vault.deleteKey()
+
+        val store = BiometricSecretStore(directory, walletId, vault)
+        try {
+            store.beginLoad(
+                activity = FragmentActivity(),
+                onLoaded = { throw AssertionError("A missing key must not decrypt a record") },
+                onError = { _, _ -> },
+                onFailed = {}
+            )
+            throw AssertionError("A missing biometric key must require recovery")
+        } catch (_: java.security.GeneralSecurityException) {
+            // No replacement key is generated and the encrypted record is retained.
+        }
+
+        assertTrue("Encrypted biometric record must remain on disk", payloadFile.exists())
+        assertArrayEquals(syntheticEnvelope, payloadFile.readBytes())
+        directory.deleteRecursively()
+    }
+
 }
