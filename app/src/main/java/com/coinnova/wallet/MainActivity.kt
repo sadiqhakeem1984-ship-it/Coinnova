@@ -1,6 +1,7 @@
 package com.coinnova.wallet
 
 import android.os.Bundle
+import android.app.AlertDialog
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -11,7 +12,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
-import com.coinnova.wallet.security.BiometricWalletImport
+import com.coinnova.wallet.security.TestnetWalletProvisioner
 
 /**
  * Test-only native screen for biometric storage and recovery-import smoke tests.
@@ -21,8 +22,9 @@ import com.coinnova.wallet.security.BiometricWalletImport
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
     private lateinit var status: TextView
-    private lateinit var walletStore: BiometricSecretStore
-    private lateinit var walletImport: BiometricWalletImport
+    private lateinit var ethereumTestStore: BiometricSecretStore
+    private lateinit var tronTestStore: BiometricSecretStore
+    private lateinit var testnetProvisioner: TestnetWalletProvisioner
     private var importInProgress = false
     private var recoveryPhraseInput: EditText? = null
     private var activePrompt: BiometricPrompt? = null
@@ -34,8 +36,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
-        walletStore = BiometricSecretStore(noBackupFilesDir, "primary-wallet")
-        walletImport = BiometricWalletImport(walletStore)
+        ethereumTestStore = BiometricSecretStore(noBackupFilesDir, "sepolia-test-wallet")
+        tronTestStore = BiometricSecretStore(noBackupFilesDir, "tron-nile-test-wallet")
+        testnetProvisioner = TestnetWalletProvisioner(ethereumTestStore, tronTestStore)
         status = TextView(this).apply {
             textSize = 16f
             text = "Checking strong biometric availability…"
@@ -54,58 +57,21 @@ class MainActivity : FragmentActivity() {
             importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
         recoveryPhraseInput = phraseInput
-        val importButton = Button(this).apply {
-            text = "Import recovery phrase with biometric"
-            setOnClickListener {
-                if (importInProgress || activePrompt != null) {
-                    showStatusIfActive("Finish or cancel the current operation first.")
-                    return@setOnClickListener
-                }
-                val input = recoveryPhraseInput?.text
-                val phrase = input?.let { editable ->
-                    CharArray(editable.length).also { chars ->
-                        editable.getChars(0, editable.length, chars, 0)
-                    }
-                } ?: charArrayOf()
-                input?.clear()
-                if (phrase.isEmpty() || phrase.all { it.isWhitespace() }) {
-                    phrase.fill('\u0000')
-                    showStatusIfActive("Enter a published BIP-39 test phrase to continue.")
-                    return@setOnClickListener
-                }
-                if (walletStore.canAuthenticate(this@MainActivity) != BiometricManager.BIOMETRIC_SUCCESS) {
-                    phrase.fill('\u0000')
-                    updateBiometricAvailability()
-                    return@setOnClickListener
-                }
-                importInProgress = true
-                showStatusIfActive("Validating test phrase. Approve the system biometric prompt to encrypt it.")
-                try {
-                    activePrompt = walletImport.beginImport(
-                        activity = this@MainActivity,
-                        recoveryPhrase = phrase,
-                        onImported = { address ->
-                            activePrompt = null
-                            importInProgress = false
-                            showStatusIfActive("Biometric-protected test wallet saved. Public Ethereum address: $address")
-                        },
-                        onError = { _, message ->
-                            activePrompt = null
-                            importInProgress = false
-                            showStatusIfActive("Biometric wallet import failed: $message")
-                        },
-                        onFailed = {
-                            showStatusIfActive("Biometric not recognized. You can try again.")
-                        }
-                    )
-                } catch (failure: Exception) {
-                    activePrompt = null
-                    importInProgress = false
-                    showStorageFailure(failure)
-                } finally {
-                    phrase.fill('\u0000')
-                }
-            }
+        val createEthereumButton = Button(this).apply {
+            text = "Create Ethereum Sepolia test wallet"
+            setOnClickListener { createTestWallet(false) }
+        }
+        val createTronButton = Button(this).apply {
+            text = "Create TRON Nile test wallet"
+            setOnClickListener { createTestWallet(true) }
+        }
+        val restoreEthereumButton = Button(this).apply {
+            text = "Restore Ethereum Sepolia wallet"
+            setOnClickListener { restoreTestWallet(false) }
+        }
+        val restoreTronButton = Button(this).apply {
+            text = "Restore TRON Nile wallet"
+            setOnClickListener { restoreTestWallet(true) }
         }
 
         val saveButton = Button(this).apply {
@@ -135,19 +101,22 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 48, 32, 32)
             addView(TextView(this@MainActivity).apply {
-                text = "CoinNova\nBiometric storage test"
+                text = "CoinNova\nTestnet wallet setup"
                 textSize = 24f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Test only. Biometric demo uses a synthetic marker; recovery import accepts published BIP-39 test vectors only. Never enter a real wallet phrase or use real funds."
+                text = "TESTNET ONLY. Creates independent random wallets with separate biometric-protected records. Never use real funds."
                 textSize = 14f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "TEST ONLY: use a published BIP-39 test phrase, never a real wallet phrase. Standard Ethereum path only; optional BIP-39 passphrase is not supported. The phrase is encrypted only after strong biometric approval and is never sent to WebView or JavaScript."
+                text = "Write each recovery phrase on paper and store it offline. It is shown once after biometric encryption. Never share it. Restore using the matching chain button."
                 textSize = 14f
             })
             addView(phraseInput)
-            addView(importButton)
+            addView(createEthereumButton)
+            addView(createTronButton)
+            addView(restoreEthereumButton)
+            addView(restoreTronButton)
             addView(status)
             addView(saveButton)
             addView(unlockButton)
@@ -165,6 +134,104 @@ class MainActivity : FragmentActivity() {
         recoveryPhraseInput?.text?.clear()
         recoveryPhraseInput = null
         super.onDestroy()
+    }
+
+
+    private fun createTestWallet(isTron: Boolean) {
+        if (activePrompt != null || importInProgress) {
+            showStatusIfActive("Finish or cancel the current operation first.")
+            return
+        }
+        val store = if (isTron) tronTestStore else ethereumTestStore
+        if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
+            updateBiometricAvailability()
+            return
+        }
+        importInProgress = true
+        val label = if (isTron) "TRON Nile" else "Ethereum Sepolia"
+        try {
+            val created: (String, String) -> Unit = { address, phrase ->
+                activePrompt = null
+                importInProgress = false
+                showStatusIfActive("$label test wallet created. Public address: $address")
+                if (!isFinishing && !isDestroyed) {
+                    AlertDialog.Builder(this)
+                        .setTitle("$label recovery phrase — write it down")
+                        .setMessage("$phrase\n\nWrite this phrase on paper and keep it offline. Anyone with it can control the wallet. Never share it.")
+                        .setPositiveButton("I wrote it down", null)
+                        .setCancelable(false)
+                        .show()
+                }
+            }
+            val failed: (Int, CharSequence) -> Unit = { _, message ->
+                activePrompt = null
+                importInProgress = false
+                showStatusIfActive("$label wallet creation failed: $message")
+            }
+            val biometricFailed: () -> Unit = {
+                showStatusIfActive("Biometric not recognized. Try again.")
+            }
+            activePrompt = if (isTron) {
+                testnetProvisioner.createTronNile(this, created, failed, biometricFailed)
+            } else {
+                testnetProvisioner.createEthereum(this, created, failed, biometricFailed)
+            }
+        } catch (failure: Exception) {
+            activePrompt = null
+            importInProgress = false
+            showStorageFailure(failure)
+        }
+    }
+
+    private fun restoreTestWallet(isTron: Boolean) {
+        if (activePrompt != null || importInProgress) {
+            showStatusIfActive("Finish or cancel the current operation first.")
+            return
+        }
+        val input = recoveryPhraseInput?.text
+        val phrase = input?.let { editable ->
+            CharArray(editable.length).also { chars -> editable.getChars(0, editable.length, chars, 0) }
+        } ?: charArrayOf()
+        input?.clear()
+        val store = if (isTron) tronTestStore else ethereumTestStore
+        val label = if (isTron) "TRON Nile" else "Ethereum Sepolia"
+        if (phrase.isEmpty()) {
+            phrase.fill('\u0000')
+            showStatusIfActive("Enter the 12-word recovery phrase to restore.")
+            return
+        }
+        if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
+            phrase.fill('\u0000')
+            updateBiometricAvailability()
+            return
+        }
+        importInProgress = true
+        try {
+            val restored: (String) -> Unit = { address ->
+                activePrompt = null
+                importInProgress = false
+                showStatusIfActive("$label wallet restored. Public address: $address")
+            }
+            val failed: (Int, CharSequence) -> Unit = { _, message ->
+                activePrompt = null
+                importInProgress = false
+                showStatusIfActive("$label recovery failed: $message")
+            }
+            val biometricFailed: () -> Unit = {
+                showStatusIfActive("Biometric not recognized. Try again.")
+            }
+            activePrompt = if (isTron) {
+                testnetProvisioner.restoreTronNile(this, phrase, restored, failed, biometricFailed)
+            } else {
+                testnetProvisioner.restoreEthereum(this, phrase, restored, failed, biometricFailed)
+            }
+        } catch (failure: Exception) {
+            activePrompt = null
+            importInProgress = false
+            showStorageFailure(failure)
+        } finally {
+            phrase.fill('\u0000')
+        }
     }
 
     private fun showStatusIfActive(message: String) {
