@@ -85,7 +85,6 @@ internal class BiometricSecretStore(
                         } finally {
                             payload.fill(0)
                         }
-                        onSaved()
                     } finally {
                         encrypted.fill(0)
                         iv.fill(0)
@@ -94,7 +93,10 @@ internal class BiometricSecretStore(
                 } catch (failure: Exception) {
                     pendingSecret.fill(0)
                     onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet encryption failed")
+                    return@authenticateCipher
                 }
+                // Keep application callback failures separate from crypto/storage failures.
+                onSaved()
             },
             onError = { code, message ->
                 pendingSecret.fill(0)
@@ -125,18 +127,21 @@ internal class BiometricSecretStore(
                 title = "Unlock CoinNova wallet",
                 subtitle = "Authenticate to decrypt this wallet on this device",
                 onAuthenticated = { authenticated ->
-                    try {
+                    val secret = try {
                         authenticated.updateAAD(aad)
-                        val secret = authenticated.doFinal(ciphertext)
-                        try {
-                            // The byte array is valid only during this trusted native callback.
-                            onLoaded(secret)
-                        } finally {
-                            secret.fill(0)
-                        }
+                        authenticated.doFinal(ciphertext)
                     } catch (failure: Exception) {
                         onError(BiometricPrompt.ERROR_UNABLE_TO_PROCESS, failure.message ?: "Wallet decryption failed")
+                        payload.fill(0)
+                        iv.fill(0)
+                        ciphertext.fill(0)
+                        return@authenticateCipher
+                    }
+                    try {
+                        // The byte array is valid only during this trusted native callback.
+                        onLoaded(secret)
                     } finally {
+                        secret.fill(0)
                         payload.fill(0)
                         iv.fill(0)
                         ciphertext.fill(0)
