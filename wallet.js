@@ -144,6 +144,13 @@ function renderHistory(target, rows, chain){
     item.append(title,detail);node.append(item);
   }
 }
+function signetP2wpkhOutputScript(address) {
+  const decoded=bech32.decode(address);
+  if(decoded.prefix!=="tb")throw new Error("Recipient must be a Bitcoin Signet address.");
+  const program=Uint8Array.from(convertBits(decoded.words.slice(1),5,8,false));
+  if(decoded.words[0]!==0||program.length!==20)throw new Error("Only standard Signet P2WPKH recipient addresses are supported.");
+  return concat(Uint8Array.of(0x00,0x14),program);
+}
 async function sendBitcoinSignet(){
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
@@ -151,19 +158,20 @@ async function sendBitcoinSignet(){
     const amountText=$("btcSendAmount").value.trim();
     const feeRate=Number($("btcFeeRate").value);
     if(!to||!/^tb1q[0-9a-z]{38,60}$/.test(to))throw new Error("Enter a valid Bitcoin Signet P2WPKH address (tb1q…).");
+    const recipientScript=signetP2wpkhOutputScript(to);
     const amountSats=parseDecimalUnits(amountText,8);
+    if(typeof amountSats!=="bigint"||amountSats<=0n)throw new Error("Enter a positive BTC amount with at most 8 decimal places.");
     if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>100)throw new Error("Fee rate must be 1–100 sat/vB.");
-    status("Checking Bitcoin Signet address, confirmed UTXOs and fees…");
+    status("Checking Bitcoin Signet address and confirmed UTXOs…");
     const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
     const child=HDKey.fromMasterSeed(seed).derive("m/84'/1'/0'/0/0");
     if(!child.privateKey||bitcoinSignetAddress(child.publicKey)!==$("btcAddress").textContent)throw new Error("Derived Bitcoin key does not match this wallet's displayed Signet address.");
     const spend=btc.p2wpkh(child.publicKey,BTC_SIGNET_NETWORK);
+    if(spend.address!==$("btcAddress").textContent)throw new Error("Bitcoin signer network/address mismatch.");
     const base="https://mempool.space/signet/api";
-    const [utxos,feeEstimates]=await Promise.all([
-      fetch(base+"/address/"+encodeURIComponent(spend.address)+"/utxo").then(r=>{if(!r.ok)throw new Error("Signet UTXO service unavailable ("+r.status+").");return r.json();}),
-      fetch(base+"/fee-estimates").then(r=>{if(!r.ok)throw new Error("Signet fee service unavailable ("+r.status+").");return r.json();})
-    ]);
-    const suggested=Number(feeEstimates["3"]||feeEstimates["6"]||2);
+    const utxos=await fetch(base+"/address/"+encodeURIComponent(spend.address)+"/utxo").then(r=>{if(!r.ok)throw new Error("Signet UTXO service unavailable ("+r.status+").");return r.json();});
+    // One extra sat/vB is reserved above the user's target to absorb conservative
+    // P2WPKH witness-size variance; no undocumented transaction vsize API is used.
     const selected=window.coinNovaBitcoinGuards.selectConfirmedUtxos(utxos,amountSats,feeRate+1);
     const expectedScript=hex(spend.script);
     for(const input of selected.inputs){
@@ -176,14 +184,20 @@ async function sendBitcoinSignet(){
       tx.addInput({ ...spend, txid:input.txid, index:input.vout,
         witnessUtxo:{script:spend.script,amount:input.value} });
     }
-    tx.addOutputAddress(to,amountSats,BTC_SIGNET_NETWORK);
-    if(selected.hasChange)tx.addOutputAddress(spend.address,selected.changeSats,BTC_SIGNET_NETWORK);
+    tx.addOutputAddress(to,amountSats);
+    if(selected.hasChange)tx.addOutputAddress(spend.address,selected.changeSats);
     tx.sign(child.privateKey);
     tx.finalize();
-    if(tx.fee!==selected.feeSats||tx.vsize>Number(selected.estimatedVbytes))throw new Error("Final signed transaction fee/size did not match the safe preflight estimate. Nothing was broadcast.");
-    if(tx.getOutputAddress(0,BTC_SIGNET_NETWORK)!==to||tx.getOutput(0).amount!==amountSats)throw new Error("Signed recipient output did not match the reviewed transfer.");
-    const actualRate=Number(tx.fee)/tx.vsize;
-    const feeText=tx.fee.toString()+" sats ("+actualRate.toFixed(2)+" sat/vB)";
+    if(tx.outputsLength!==(selected.hasChange?2:1))throw new Error("Signed transaction contains an unexpected number of outputs. Nothing was broadcast.");
+    const recipientOutput=tx.getOutput(0);
+    if(!recipientOutput||hex(recipientOutput.script)!==hex(recipientScript)||recipientOutput.amount!==amountSats)throw new Error("Signed recipient output did not match the reviewed address and amount.");
+    if(selected.hasChange){
+      const changeOutput=tx.getOutput(1);
+      if(!changeOutput||hex(changeOutput.script)!==expectedScript||changeOutput.amount!==selected.changeSats)throw new Error("Signed change output did not match this wallet and preflight amount.");
+    }
+    const minimumFee=BigInt(feeRate)*selected.estimatedVbytes;
+    if(typeof tx.fee!=="bigint"||tx.fee!==selected.feeSats||tx.fee<minimumFee)throw new Error("Final transaction fee did not match the safe preflight calculation. Nothing was broadcast.");
+    const feeText=tx.fee.toString()+" sats (target at least "+feeRate+" sat/vB; conservative size estimate "+selected.estimatedVbytes+" vB)";
     if(!confirm("REVIEW BITCOIN SIGNET TEST TRANSFER\n\nNetwork: Bitcoin Signet (testnet only)\nFrom: "+spend.address+"\nTo: "+to+"\nAmount: "+amountText+" BTC\nNetwork fee: "+feeText+"\nChange: "+selected.changeSats+" sats\n\nOnly continue if every detail is correct. Blockchain transfers cannot be reversed."))return;
     status("Broadcasting signed Bitcoin Signet transaction…");
     const response=await fetch(base+"/tx",{method:"POST",headers:{"Content-Type":"text/plain"},body:tx.hex});
