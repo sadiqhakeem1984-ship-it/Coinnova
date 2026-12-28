@@ -89,6 +89,16 @@ class NativeWalletRecoveryTest {
     }
 
     @Test
+    fun emptyCharArrayIsClearedWhenImportIsRejected() {
+        val chars = charArrayOf()
+        assertThrows(IllegalArgumentException::class.java) {
+            recovery.importEthereumPhrase(chars)
+        }
+        assertTrue(chars.all { it == '\u0000' })
+        assertFalse(vault.hasSecret())
+    }
+
+    @Test
     fun refusesToOverwriteExistingWalletWithoutExplicitConfirmation() {
         recovery.importEthereumPhrase(phrase)
         assertThrows(IllegalArgumentException::class.java) {
