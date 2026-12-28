@@ -40,6 +40,9 @@ class MainActivity : FragmentActivity() {
         val deleteButton = Button(this).apply {
             text = "Delete demo record"
             setOnClickListener {
+                // Do not delete a key or record while an authenticated operation
+                // is still pending against that same key.
+                cancelActivePrompt()
                 try {
                     store.delete()
                     status.text = "Demo record and its device key deleted."
@@ -83,6 +86,11 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun cancelActivePrompt() {
+        activePrompt?.cancelAuthentication()
+        activePrompt = null
+    }
+
     private fun showStorageFailure(failure: Exception) {
         status.text = if (failure is com.coinnova.wallet.security.WalletKeyInvalidatedException) {
             // Never delete the ciphertext or silently generate a replacement key here.
@@ -109,6 +117,10 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun saveDemoRecord() {
+        if (activePrompt != null) {
+            showStatusIfActive("A biometric operation is already in progress. Finish or cancel it first.")
+            return
+        }
         if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
             updateBiometricAvailability()
             return
@@ -140,6 +152,10 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun unlockDemoRecord() {
+        if (activePrompt != null) {
+            showStatusIfActive("A biometric operation is already in progress. Finish or cancel it first.")
+            return
+        }
         if (store.canAuthenticate(this) != BiometricManager.BIOMETRIC_SUCCESS) {
             updateBiometricAvailability()
             return
