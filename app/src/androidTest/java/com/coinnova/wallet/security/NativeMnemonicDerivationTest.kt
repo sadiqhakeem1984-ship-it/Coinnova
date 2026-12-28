@@ -38,6 +38,17 @@ class NativeMnemonicDerivationTest {
         }
     }
 
+    @Test fun bip39NormalizesUnicodePassphraseUsingNfkd() {
+        val composed = NativeMnemonicDerivation.deriveSeed(validVector, "caf\u00e9")
+        val decomposed = NativeMnemonicDerivation.deriveSeed(validVector, "cafe\u0301")
+        try {
+            assertArrayEquals(composed, decomposed)
+        } finally {
+            composed.fill(0)
+            decomposed.fill(0)
+        }
+    }
+
     @Test fun bip32MatchesPublishedMasterAndHardenedChildVectorOne() {
         val seed = "000102030405060708090a0b0c0d0e0f"
             .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
