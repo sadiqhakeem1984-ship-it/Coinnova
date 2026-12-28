@@ -86,6 +86,34 @@ class KeystoreVaultTest {
         }
     }
 
+    @Test fun oversizedSecretIsRejected() {
+        try {
+            vault.saveSecret(ByteArray(16 * 1024 + 1))
+            throw AssertionError("Oversized secret must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Enforce a strict upper bound before encryption.
+        }
+    }
+
+    @Test fun invalidWalletIdentifierIsRejected() {
+        try {
+            KeystoreVault(directory, "../escape")
+            throw AssertionError("Path-like wallet identifier must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Wallet identifiers cannot become path traversal input.
+        }
+    }
+
+    @Test fun oversizedVaultFileIsRejectedBeforeRead() {
+        File(directory, "wallet-secret-test-wallet.v1").writeBytes(ByteArray(16 * 1024 + 64))
+        try {
+            vault.loadSecret()
+            throw AssertionError("Oversized envelope must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Reject oversized on-disk data before allocating a read buffer.
+        }
+    }
+
     @Test fun missingSecretReturnsNull() {
         assertNull(vault.loadSecret())
     }
