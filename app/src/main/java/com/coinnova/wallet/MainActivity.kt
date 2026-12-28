@@ -45,7 +45,7 @@ class MainActivity : FragmentActivity() {
         }
 
         val phraseInput = EditText(this).apply {
-            hint = "Enter 12, 15, 18, 21, or 24 recovery words"
+            hint = "Enter the 12–24 word recovery phrase for the selected testnet"
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
