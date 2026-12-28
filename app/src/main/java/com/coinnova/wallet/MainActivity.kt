@@ -29,6 +29,7 @@ class MainActivity : FragmentActivity() {
     private val importExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var importTask: Future<*>? = null
     private var recoveryPhraseInput: EditText? = null
+    @Volatile private var pendingRecoveryPhrase: CharArray? = null
     private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
@@ -70,6 +71,7 @@ class MainActivity : FragmentActivity() {
                     return@setOnClickListener
                 }
                 importInProgress = true
+                pendingRecoveryPhrase = phrase
                 showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
                 importTask = importExecutor.submit {
                     try {
@@ -87,6 +89,7 @@ class MainActivity : FragmentActivity() {
                         }
                     } finally {
                         phrase.fill('\u0000')
+                        if (pendingRecoveryPhrase === phrase) pendingRecoveryPhrase = null
                     }
                 }
             }
@@ -148,6 +151,8 @@ class MainActivity : FragmentActivity() {
         demoSecret.fill(0)
         recoveryPhraseInput?.text?.clear()
         recoveryPhraseInput = null
+        pendingRecoveryPhrase?.fill('\u0000')
+        pendingRecoveryPhrase = null
         importTask?.cancel(true)
         importTask = null
         importExecutor.shutdownNow()
