@@ -93,4 +93,17 @@ class NativeMnemonicDerivationTest {
             NativeMnemonicDerivation.parsePath("m/044'/60'/0'/0/0")
         }
     }
+
+    @Test fun derivationPathRejectsEmptySegmentsTrailingSlashAndExcessiveDepth() {
+        listOf(
+            "m//0",
+            "m/0/",
+            "m/0''",
+            "m/0/1/2/3/4/5/6/7/8/9/10"
+        ).forEach { malformed ->
+            assertThrows(IllegalArgumentException::class.java) {
+                NativeMnemonicDerivation.parsePath(malformed)
+            }
+        }
+    }
 }
