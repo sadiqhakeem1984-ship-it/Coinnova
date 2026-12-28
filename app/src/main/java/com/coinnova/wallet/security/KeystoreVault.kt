@@ -47,8 +47,10 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun saveSecretIfAbsent(secret: ByteArray) {
-        check(!file.baseFile.exists()) { "A wallet is already stored on this device" }
-        saveSecret(secret)
+        synchronized(PROCESS_WRITE_LOCK) {
+            check(!file.baseFile.exists()) { "A wallet is already stored on this device" }
+            saveSecret(secret)
+        }
     }
 
     @Synchronized
@@ -155,6 +157,9 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     }
 
     private companion object {
+        // Protects the file-exists check plus AtomicFile write across vault instances
+        // in this app process (for example, overlapping Activity instances).
+        val PROCESS_WRITE_LOCK = Any()
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS_PREFIX = "coinnova.wallet.secret.v1"
         const val DATA_FILE_PREFIX = "wallet-secret-"
