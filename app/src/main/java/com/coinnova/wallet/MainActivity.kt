@@ -11,12 +11,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
-import com.coinnova.wallet.security.KeystoreVault
-import com.coinnova.wallet.security.NativeWalletRecovery
-import com.coinnova.wallet.security.SensitiveCharArrayHandoff
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
+import com.coinnova.wallet.security.BiometricWalletImport
 
 /**
  * Test-only native screen for biometric storage and recovery-import smoke tests.
@@ -26,14 +21,10 @@ import java.util.concurrent.Future
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
     private lateinit var status: TextView
-    private lateinit var recoveryImport: NativeWalletRecovery
+    private lateinit var walletStore: BiometricSecretStore
+    private lateinit var walletImport: BiometricWalletImport
     private var importInProgress = false
-    private val importExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    private var importTask: Future<*>? = null
     private var recoveryPhraseInput: EditText? = null
-    // The Activity and worker never mutate the same CharArray: the worker claims
-    // a private copy under the handoff lock; onDestroy clears only an unclaimed input.
-    private val pendingRecoveryPhrase = SensitiveCharArrayHandoff()
     private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
@@ -43,7 +34,8 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
-        recoveryImport = NativeWalletRecovery(KeystoreVault(noBackupFilesDir, "primary"))
+        walletStore = BiometricSecretStore(noBackupFilesDir, "primary-wallet")
+        walletImport = BiometricWalletImport(walletStore)
         status = TextView(this).apply {
             textSize = 16f
             text = "Checking strong biometric availability…"
@@ -63,50 +55,55 @@ class MainActivity : FragmentActivity() {
         }
         recoveryPhraseInput = phraseInput
         val importButton = Button(this).apply {
-            text = "Import recovery phrase securely"
+            text = "Import recovery phrase with biometric"
             setOnClickListener {
-                if (importInProgress) return@setOnClickListener
+                if (importInProgress || activePrompt != null) {
+                    showStatusIfActive("Finish or cancel the current operation first.")
+                    return@setOnClickListener
+                }
                 val input = recoveryPhraseInput?.text
-                val phrase = input?.let { editable -> CharArray(editable.length).also { chars -> editable.getChars(0, editable.length, chars, 0) } } ?: charArrayOf()
+                val phrase = input?.let { editable ->
+                    CharArray(editable.length).also { chars ->
+                        editable.getChars(0, editable.length, chars, 0)
+                    }
+                } ?: charArrayOf()
                 input?.clear()
                 if (phrase.isEmpty() || phrase.all { it.isWhitespace() }) {
                     phrase.fill('\u0000')
-                    showStatusIfActive("Enter your recovery phrase to continue.")
+                    showStatusIfActive("Enter a published BIP-39 test phrase to continue.")
+                    return@setOnClickListener
+                }
+                if (walletStore.canAuthenticate(this@MainActivity) != BiometricManager.BIOMETRIC_SUCCESS) {
+                    phrase.fill('\u0000')
+                    updateBiometricAvailability()
                     return@setOnClickListener
                 }
                 importInProgress = true
-                pendingRecoveryPhrase.publish(phrase)
-                showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
-                importTask = importExecutor.submit {
-                    try {
-                        val phraseForWorker = pendingRecoveryPhrase.claim(phrase)
-                            ?: throw java.util.concurrent.CancellationException("Recovery import cancelled")
-                        val address = try {
-                            if (Thread.currentThread().isInterrupted) {
-                                throw java.util.concurrent.CancellationException("Recovery import cancelled")
-                            }
-                            recoveryImport.importEthereumPhrase(phraseForWorker)
-                        } finally {
-                            // NativeWalletRecovery also clears this buffer; this outer
-                            // finally covers cancellation before that call begins.
-                            phraseForWorker.fill('\u0000')
-                        }
-                        runOnUiThread {
+                showStatusIfActive("Validating test phrase. Approve the system biometric prompt to encrypt it.")
+                try {
+                    activePrompt = walletImport.beginImport(
+                        activity = this@MainActivity,
+                        recoveryPhrase = phrase,
+                        onImported = { address ->
+                            activePrompt = null
                             importInProgress = false
-                            showStatusIfActive("Recovery phrase imported securely. Ethereum address: $address")
-                        }
-                    } catch (failure: Exception) {
-                        runOnUiThread {
+                            showStatusIfActive("Biometric-protected test wallet saved. Public Ethereum address: $address")
+                        },
+                        onError = { _, message ->
+                            activePrompt = null
                             importInProgress = false
-                            showStatusIfActive(
-                                failure.message ?: "Recovery import failed. Existing wallet data was not changed."
-                            )
+                            showStatusIfActive("Biometric wallet import failed: $message")
+                        },
+                        onFailed = {
+                            showStatusIfActive("Biometric not recognized. You can try again.")
                         }
-                    } finally {
-                        // Also clear the UI-owned array if the task failed before claiming it.
-                        phrase.fill('\u0000')
-                        pendingRecoveryPhrase.clearIfPending(phrase)
-                    }
+                    )
+                } catch (failure: Exception) {
+                    activePrompt = null
+                    importInProgress = false
+                    showStorageFailure(failure)
+                } finally {
+                    phrase.fill('\u0000')
                 }
             }
         }
@@ -142,11 +139,11 @@ class MainActivity : FragmentActivity() {
                 textSize = 24f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Test only. Biometric storage uses a synthetic marker; recovery import uses published BIP-39 test vectors only. Never enter a real wallet phrase or use real funds."
+                text = "Test only. Biometric demo uses a synthetic marker; recovery import accepts published BIP-39 test vectors only. Never enter a real wallet phrase or use real funds."
                 textSize = 14f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "TEST ONLY: use a published BIP-39 test phrase, never a real wallet phrase. Standard Ethereum path only; optional BIP-39 passphrase is not supported. Phrase stays in native Android code and is not sent to WebView or JavaScript."
+                text = "TEST ONLY: use a published BIP-39 test phrase, never a real wallet phrase. Standard Ethereum path only; optional BIP-39 passphrase is not supported. The phrase is encrypted only after strong biometric approval and is never sent to WebView or JavaScript."
                 textSize = 14f
             })
             addView(phraseInput)
@@ -167,12 +164,6 @@ class MainActivity : FragmentActivity() {
         demoSecret.fill(0)
         recoveryPhraseInput?.text?.clear()
         recoveryPhraseInput = null
-        // If the worker already claimed the phrase, it owns a separate copy and
-        // NativeWalletRecovery clears that copy in its finally block.
-        pendingRecoveryPhrase.clear()
-        importTask?.cancel(true)
-        importTask = null
-        importExecutor.shutdownNow()
         super.onDestroy()
     }
 
