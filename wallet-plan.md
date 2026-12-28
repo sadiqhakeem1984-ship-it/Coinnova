@@ -11,26 +11,36 @@
 
 ## Current implementation status
 
-The current application is an EVM testnet prototype only:
-- Wallet creation/import and local password-encrypted keystore.
-- Ethereum Sepolia native ETH balance and transfer.
+The current application is a testnet prototype:
+- Wallet creation/import and local password-encrypted EVM keystore.
+- Ethereum Sepolia native test ETH balance and transfer.
 - BNB Smart Chain Testnet native tBNB balance and transfer.
+- Bitcoin Signet receive address derivation, read-only balance and recent transaction history.
+- Tron Nile receive address derivation, read-only TRX balance and recent transaction history.
 
-BTC, Tron/TRX and USDT token balances/transfers are **not implemented**. The interface must not label these as supported until their chain-specific account derivation, balance retrieval, fee estimation and transaction signing have been tested end-to-end.
+Still not implemented:
+- BTC Signet and TRX Nile transaction signing, fee estimation and sending.
+- USDT token balances and transfers on any network.
+- Live market data or real trading/order execution.
+- Deployed recovery-ticket API and live support inbox.
+- Live referral identity/deposit verification or reward payouts.
+
+The interface and documentation must clearly distinguish read-only support from sending capability. A displayed receive address or balance does not mean that a network supports outgoing transactions.
 
 ## Safe delivery sequence
 
-1. Establish chain-specific derivation and testnet receive addresses from a recovery phrase.
-2. Add read-only balances and transaction history using documented providers, with source/error visibility.
-3. Add testnet-only send flows with fee preview, chain/recipient/amount confirmation, local signing and broadcast.
-4. Verify the official token contract independently for each network before enabling USDT.
-5. Add independent security review, threat model, secure key storage, dependency pinning, CSP, recovery testing and transaction simulation before any mainnet support.
+1. Complete and test BTC Signet and Tron Nile testnet-only send flows, including fee preview, transaction simulation/validation, local signing, broadcast and explorer verification.
+2. Verify token contract addresses from authoritative network sources before implementing test-token balance and transfer support. Never assume a token is genuine based on its ticker.
+3. Deploy recovery and referral APIs only after selecting a backend host, PostgreSQL service and authentication provider; keep credentials server-side.
+4. Add end-to-end tests, abuse/rate-limit controls, operational monitoring and an audited support/reward workflow.
+5. Complete threat modelling, secure key storage design, dependency review, CSP, recovery testing and independent security audit before considering any mainnet support.
 
 ## Security requirements
 
 - Never transmit recovery phrases or private keys to RPCs, explorers, analytics, or a backend.
 - Never infer token contracts from a ticker or token name.
 - Never show a testnet token as real USDT.
-- The existing localStorage keystore is not hardware-backed secure storage.
+- The existing browser localStorage keystore is not hardware-backed secure storage.
 - Do not use real funds or a valuable recovery phrase in this prototype.
-- Mainnet sending remains disabled until a production key-storage design and independent security review are complete.
+- Mainnet sending remains disabled until a production key-storage design, compliance review and independent security review are complete.
+- Blockchain transfers are generally irreversible; support tickets cannot guarantee recovery.
