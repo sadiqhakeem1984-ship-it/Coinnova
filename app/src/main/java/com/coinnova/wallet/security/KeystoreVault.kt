@@ -135,10 +135,12 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
     @Synchronized
     @Throws(IOException::class, GeneralSecurityException::class)
     fun deleteSecret() {
-        file.delete()
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
-        keyStore.load(null)
-        if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
+        synchronized(PROCESS_WRITE_LOCK) {
+            file.delete()
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+            keyStore.load(null)
+            if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
+        }
     }
 
     private fun getExistingKey(): SecretKey {
