@@ -102,8 +102,10 @@ internal class BiometricSecretStore(
                 pendingSecret.fill(0)
                 onError(code, message)
             },
+            // BiometricPrompt keeps the prompt active after a non-match and
+            // may deliver a later success. Retain the pending bytes until a
+            // terminal error/cancel or successful encryption callback.
             onFailed = {
-                pendingSecret.fill(0)
                 onFailed()
             }
             )
@@ -159,10 +161,10 @@ internal class BiometricSecretStore(
                     ciphertext.fill(0)
                     onError(code, message)
                 },
+                // A non-match is not terminal: the system prompt remains
+                // active for another attempt. Keep the ciphertext until success
+                // or a terminal authentication error/cancel.
                 onFailed = {
-                    payload.fill(0)
-                    iv.fill(0)
-                    ciphertext.fill(0)
                     onFailed()
                 }
             )
