@@ -88,11 +88,7 @@ internal class KeystoreVault(noBackupDirectory: File, walletId: String) {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
                 cipher.updateAAD(aad)
-                return try {
-                    cipher.doFinal(ciphertext)
-                } catch (failure: KeyPermanentlyInvalidatedException) {
-                    throw WalletKeyInvalidatedException(failure)
-                }
+                return cipher.doFinal(ciphertext)
             } catch (failure: KeyPermanentlyInvalidatedException) {
                 // Keep the encrypted record intact so the user can restore from their recovery phrase.
                 throw WalletKeyInvalidatedException(failure)
