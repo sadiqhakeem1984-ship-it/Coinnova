@@ -2,12 +2,15 @@ package com.coinnova.wallet
 
 import android.os.Bundle
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.text.InputType
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.coinnova.wallet.security.BiometricSecretStore
+import com.coinnova.wallet.security.NativeRecoveryImport
 
 /**
  * Native-only biometric integration smoke screen.
@@ -16,6 +19,8 @@ import com.coinnova.wallet.security.BiometricSecretStore
 class MainActivity : FragmentActivity() {
     private lateinit var store: BiometricSecretStore
     private lateinit var status: TextView
+    private lateinit var recoveryImport: NativeRecoveryImport
+    private var importInProgress = false
     private var activePrompt: BiometricPrompt? = null
 
     private val demoSecret = "CoinNova biometric storage demo — not a wallet secret"
@@ -24,9 +29,53 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = BiometricSecretStore(noBackupFilesDir, "biometric-demo")
+        recoveryImport = NativeRecoveryImport(noBackupFilesDir)
         status = TextView(this).apply {
             textSize = 16f
             text = "Checking strong biometric availability…"
+        }
+
+        val recoveryPhraseInput = EditText(this).apply {
+            hint = "Enter 12, 15, 18, 21, or 24 recovery words"
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            minLines = 3
+            maxLines = 5
+            setSingleLine(false)
+            setSaveEnabled(false)
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        val importButton = Button(this).apply {
+            text = "Import recovery phrase securely"
+            setOnClickListener {
+                if (importInProgress) return@setOnClickListener
+                val phrase = recoveryPhraseInput.text?.toString()?.trim().orEmpty()
+                recoveryPhraseInput.text?.clear()
+                if (phrase.isBlank()) {
+                    showStatusIfActive("Enter your recovery phrase to continue.")
+                    return@setOnClickListener
+                }
+                importInProgress = true
+                showStatusIfActive("Validating phrase and saving it in Android Keystore-backed storage…")
+                Thread {
+                    try {
+                        val address = recoveryImport.importPhrase(phrase)
+                        runOnUiThread {
+                            importInProgress = false
+                            showStatusIfActive("Recovery phrase imported securely. Ethereum address: $address")
+                        }
+                    } catch (failure: Exception) {
+                        runOnUiThread {
+                            importInProgress = false
+                            showStatusIfActive(
+                                failure.message ?: "Recovery import failed. Existing wallet data was not changed."
+                            )
+                        }
+                    }
+                }.start()
+            }
         }
 
         val saveButton = Button(this).apply {
@@ -63,6 +112,12 @@ class MainActivity : FragmentActivity() {
                 text = "Demo only. No wallet phrase, private key, or funds are used."
                 textSize = 14f
             })
+            addView(TextView(this@MainActivity).apply {
+                text = "Native recovery import (standard Ethereum path; optional BIP-39 passphrase is not supported in this first flow). The phrase is not sent to WebView or JavaScript."
+                textSize = 14f
+            })
+            addView(recoveryPhraseInput)
+            addView(importButton)
             addView(status)
             addView(saveButton)
             addView(unlockButton)
