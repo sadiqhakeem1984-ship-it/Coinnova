@@ -218,7 +218,9 @@ class MainActivity : FragmentActivity() {
                     showStatusIfActive("Biometric save failed: $message")
                 },
                 onFailed = {
-                    activePrompt = null
+                    // A non-match does not dismiss BiometricPrompt. Keep the
+                    // prompt handle so another operation cannot start until
+                    // success, terminal error, or explicit cancellation.
                     showStatusIfActive("Biometric not recognized. You can try again.")
                 }
             )
@@ -257,7 +259,9 @@ class MainActivity : FragmentActivity() {
                     showStatusIfActive("Biometric unlock failed: $message")
                 },
                 onFailed = {
-                    activePrompt = null
+                    // A non-match does not dismiss BiometricPrompt. Keep the
+                    // prompt handle so another operation cannot start until
+                    // success, terminal error, or explicit cancellation.
                     showStatusIfActive("Biometric not recognized. You can try again.")
                 }
             )
