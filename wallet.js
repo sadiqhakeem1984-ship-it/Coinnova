@@ -152,6 +152,8 @@ function signetP2wpkhOutputScript(address) {
   return concat(Uint8Array.of(0x00,0x14),program);
 }
 async function sendBitcoinSignet(){
+  let seed=null;
+  let signingKey=null;
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
     const to=$("btcSendTo").value.trim();
@@ -163,9 +165,13 @@ async function sendBitcoinSignet(){
     if(typeof amountSats!=="bigint"||amountSats<=0n)throw new Error("Enter a positive BTC amount with at most 8 decimal places.");
     if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>100)throw new Error("Fee rate must be 1–100 sat/vB.");
     status("Checking Bitcoin Signet address and confirmed UTXOs…");
-    const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
-    const child=HDKey.fromMasterSeed(seed).derive("m/84'/1'/0'/0/0");
-    if(!child.privateKey||bitcoinSignetAddress(child.publicKey)!==$("btcAddress").textContent)throw new Error("Derived Bitcoin key does not match this wallet's displayed Signet address.");
+    seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
+    const root=HDKey.fromMasterSeed(seed);
+    seed.fill(0);seed=null;
+    const child=root.derive("m/84'/1'/0'/0/0");
+    root.privateKey?.fill(0);
+    signingKey=child.privateKey;
+    if(!signingKey||bitcoinSignetAddress(child.publicKey)!==$("btcAddress").textContent)throw new Error("Derived Bitcoin key does not match this wallet's displayed Signet address.");
     const spend=btc.p2wpkh(child.publicKey,BTC_SIGNET_NETWORK);
     if(spend.address!==$("btcAddress").textContent)throw new Error("Bitcoin signer network/address mismatch.");
     const base="https://mempool.space/signet/api";
@@ -186,7 +192,7 @@ async function sendBitcoinSignet(){
     }
     tx.addOutputAddress(to,amountSats);
     if(selected.hasChange)tx.addOutputAddress(spend.address,selected.changeSats);
-    tx.sign(child.privateKey);
+    tx.sign(signingKey);
     tx.finalize();
     if(tx.outputsLength!==(selected.hasChange?2:1))throw new Error("Signed transaction contains an unexpected number of outputs. Nothing was broadcast.");
     const recipientOutput=tx.getOutput(0);
@@ -208,12 +214,15 @@ async function sendBitcoinSignet(){
     status("Bitcoin Signet transaction broadcast: "+tx.id+". Confirmation is still pending; check the BTC activity panel before any retry.");
     await refreshMultiChain();
   }catch(e){status(e.message||"Bitcoin Signet transfer failed.",true);}
+  finally{seed?.fill(0);signingKey?.fill(0);}
 }
 $("sendBtc").onclick=sendBitcoinSignet;
 
 
 $("sendTron").onclick=async()=>{
   let broadcastTxID=null;
+  let seed=null;
+  let signingKey=null;
   try{
     if(!activeWallet)throw new Error("Unlock your wallet first.");
     status("Loading TRON signing module…");
@@ -224,9 +233,13 @@ $("sendTron").onclick=async()=>{
     if(!window.coinNovaTronGuards?.isBase58TronAddress(from)||!TronWeb.isAddress(to))throw new Error("Enter a valid TRON Base58Check recipient address.");
     const amountSun=window.coinNovaTronGuards.parseTrxSun(amountText);
     if(amountSun>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("Amount is too large for the TRON node API.");
-    const seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
-    const child=HDKey.fromMasterSeed(seed).derive("m/44'/195'/0'/0/0");
-    if(!child.privateKey||tronNileAddress(child.publicKey)!==from)throw new Error("Derived TRON key does not match the wallet address.");
+    seed=await mnemonicToSeed(activeWallet.mnemonic.phrase);
+    const root=HDKey.fromMasterSeed(seed);
+    seed.fill(0);seed=null;
+    const child=root.derive("m/44'/195'/0'/0/0");
+    root.privateKey?.fill(0);
+    signingKey=child.privateKey;
+    if(!signingKey||tronNileAddress(child.publicKey)!==from)throw new Error("Derived TRON key does not match the wallet address.");
     const base="https://nile.trongrid.io";
     const post=async(path,body)=>{
       const response=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -266,7 +279,7 @@ $("sendTron").onclick=async()=>{
     if(!confirm("REVIEW TRON NILE TEST TRANSFER\n\nNetwork: TRON Nile (testnet only)\nFrom: "+from+"\nTo: "+to+"\nAmount: "+amountText+" TRX\nEstimated bandwidth fee reserve: "+feeText+"\n\nOnly continue if every detail is correct. Blockchain transfers cannot be reversed."))return;
     status("Signing TRON transaction locally on this device…");
     const tronWeb=new TronWeb({fullHost:base});
-    const signed=await tronWeb.trx.sign(unsigned,hex(child.privateKey));
+    const signed=await tronWeb.trx.sign(unsigned,hex(signingKey));
     if(!Array.isArray(signed.signature)||signed.signature.length!==1)throw new Error("Local signing did not produce exactly one signature.");
     if(signed.txID!==checked.txID)throw new Error("Signed transaction ID changed. Nothing was broadcast.");
     status("Broadcasting signed TRON Nile transaction…");
@@ -293,6 +306,9 @@ $("sendTron").onclick=async()=>{
   }catch(e){
     if(broadcastTxID)status("Broadcast outcome needs checking. Do not retry until TXID "+broadcastTxID+" is checked. "+(e.message||"Unknown error"),true);
     else status(e.message||"TRON Nile transfer failed. Nothing was broadcast.",true);
+  }finally{
+    seed?.fill(0);
+    signingKey?.fill(0);
   }
 };
 
