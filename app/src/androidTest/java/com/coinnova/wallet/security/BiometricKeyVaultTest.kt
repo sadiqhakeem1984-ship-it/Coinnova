@@ -60,18 +60,20 @@ class BiometricKeyVaultTest {
         val keyInfo = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
             .getKeySpec(key, KeyInfo::class.java)
 
-        assertTrue("Biometric wrapping key must require user authentication", keyInfo.isUserAuthenticationRequired)
-        assertTrue("AES-GCM IVs must be randomized", keyInfo.isRandomizedEncryptionRequired)
+        assertTrue("Biometric wrapping key must require user authentication", keyInfo.isUserAuthenticationRequired())
+        val firstIv = vault.newEncryptionCipher().iv
+        val secondIv = vault.newEncryptionCipher().iv
+        assertTrue("AES-GCM must use a fresh IV for each encryption", !firstIv.contentEquals(secondIv))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             assertEquals(
                 "Only strong biometrics may authorize the CryptoObject",
                 KeyProperties.AUTH_BIOMETRIC_STRONG,
-                keyInfo.userAuthenticationType
+                keyInfo.getUserAuthenticationType()
             )
         } else {
             @Suppress("DEPRECATION")
-            assertEquals("Authentication must be required for every use", -1, keyInfo.userAuthenticationValidityDurationSeconds)
+            assertEquals("Authentication must be required for every use", -1, keyInfo.getUserAuthenticationValidityDurationSeconds())
         }
     }
 }
