@@ -73,6 +73,15 @@ class KeystoreVaultTest {
         assertArrayEquals(replacement, vault.loadSecret())
     }
 
+    @Test fun deletionFromSeparateVaultInstanceRemovesSharedWallet() {
+        val deletingVault = KeystoreVault(directory, "test-wallet")
+        vault.saveSecret(byteArrayOf(4, 2, 4, 2))
+
+        deletingVault.deleteSecret()
+
+        assertNull(vault.loadSecret())
+    }
+
     @Test fun savesAndRestoresSecretWithoutChangingBytes() {
         val expected = ByteArray(32) { (it + 1).toByte() }
         vault.saveSecret(expected)
