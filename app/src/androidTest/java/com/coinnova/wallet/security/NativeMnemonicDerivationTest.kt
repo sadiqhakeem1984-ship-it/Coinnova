@@ -25,6 +25,18 @@ class NativeMnemonicDerivationTest {
         )
     }
 
+    @Test fun bip39MatchesPublishedTrezorSeedVector() {
+        val expected = "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e5349553" +
+            "1f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04"
+        val seed = NativeMnemonicDerivation.deriveSeed(validVector, "TREZOR")
+        try {
+            val actual = seed.joinToString("") { "%02x".format(it) }
+            assertEquals(expected, actual)
+        } finally {
+            seed.fill(0)
+        }
+    }
+
     @Test fun bip32DerivesStandardEthereumAccountPathNatively() {
         val node = NativeMnemonicDerivation.deriveNode(validVector, "", "m/44'/60'/0'/0/0")
         assertNotNull(node)
