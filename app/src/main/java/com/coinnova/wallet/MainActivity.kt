@@ -65,7 +65,7 @@ class MainActivity : FragmentActivity() {
                 val phrase = input?.let { editable -> CharArray(editable.length).also { chars -> editable.getChars(0, editable.length, chars, 0) } } ?: charArrayOf()
                 input?.clear()
                 if (phrase.isEmpty() || phrase.all { it.isWhitespace() }) {
-                    phrase.fill('\\u0000')
+                    phrase.fill('\u0000')
                     showStatusIfActive("Enter your recovery phrase to continue.")
                     return@setOnClickListener
                 }
@@ -86,7 +86,7 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                     } finally {
-                        phrase.fill('\\u0000')
+                        phrase.fill('\u0000')
                     }
                 }
             }
