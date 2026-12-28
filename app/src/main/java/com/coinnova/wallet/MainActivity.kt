@@ -142,7 +142,7 @@ class MainActivity : FragmentActivity() {
                 textSize = 24f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Demo only. No wallet phrase, private key, or funds are used."
+                text = "Test only. Biometric storage uses a synthetic marker; recovery import uses published BIP-39 test vectors only. Never enter a real wallet phrase or use real funds."
                 textSize = 14f
             })
             addView(TextView(this@MainActivity).apply {
