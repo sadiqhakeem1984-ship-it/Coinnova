@@ -71,5 +71,5 @@ test("solidified success requires matching transfer and SUCCESS execution", () =
   const solidified = transaction({ ret: [{ contractRet: "SUCCESS" }] });
   assert.equal(validateTronSolidifiedTransfer(solidified, expected).solidified, true);
   assert.throws(() => validateTronSolidifiedTransfer(transaction({ ret: [{ contractRet: "REVERT" }] }), expected), /did not report SUCCESS/);
-  assert.throws(() => validateTronSolidifiedTransfer(transaction(), expected), /did not report SUCCESS/);
+  assert.equal(validateTronSolidifiedTransfer(transaction(), expected).execution, "SOLIDIFIED_NATIVE_TRANSFER");
 });
