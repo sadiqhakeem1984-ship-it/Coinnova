@@ -3,7 +3,7 @@ ALTER TABLE dummy_wallet_transactions
   ADD COLUMN IF NOT EXISTS actor_user_id TEXT;
 
 UPDATE dummy_wallet_transactions
-SET actor_user_id = COALESCE(sender_user_id, receiver_user_id)
+SET actor_user_id = CASE WHEN transaction_type = 'welcome_bonus' THEN receiver_user_id ELSE COALESCE(sender_user_id, receiver_user_id) END
 WHERE actor_user_id IS NULL;
 
 ALTER TABLE dummy_wallet_transactions
