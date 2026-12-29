@@ -34,12 +34,13 @@ test('demo ledger networks cannot be confused with production chain labels', () 
 });
 
 const hardeningMigrationPath = path.join(__dirname, '..', 'supabase', 'migrations', '20261229130000_scope_dnv_idempotency_and_locking.sql');
-const hardeningMigration = fs.readFileSync(hardeningMigrationPath, 'utf8').replace(/--[^\\n]*/g, '').replace(/\\s+/g, ' ').toLowerCase();
+const hardeningMigration = fs.readFileSync(hardeningMigrationPath, 'utf8')
+  .split('\n').filter(line => !line.trim().startsWith('--')).join(' ').replace(/\s+/g, ' ').toLowerCase();
 
 test('follow-up migration scopes idempotency to authenticated actor', () => {
-  assert.match(hardeningMigration, /add column if not exists actor_user_id text/);
-  assert.match(hardeningMigration, /alter column actor_user_id set not null/);
-  assert.match(hardeningMigration, /drop constraint if exists dummy_wallet_transactions_idempotency_key_key/);
-  assert.match(hardeningMigration, /unique index if not exists dummy_wallet_transactions_actor_idempotency_uidx/);
-  assert.match(hardeningMigration, /on dummy_wallet_transactions\\(actor_user_id, idempotency_key\\)/);
+  assert.ok(hardeningMigration.includes('add column if not exists actor_user_id text'));
+  assert.ok(hardeningMigration.includes('alter column actor_user_id set not null'));
+  assert.ok(hardeningMigration.includes('drop constraint if exists dummy_wallet_transactions_idempotency_key_key'));
+  assert.ok(hardeningMigration.includes('unique index if not exists dummy_wallet_transactions_actor_idempotency_uidx'));
+  assert.ok(hardeningMigration.includes('on dummy_wallet_transactions(actor_user_id, idempotency_key)'));
 });
