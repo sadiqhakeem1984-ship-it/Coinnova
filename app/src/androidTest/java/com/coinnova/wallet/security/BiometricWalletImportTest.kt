@@ -1,8 +1,9 @@
 package com.coinnova.wallet.security
 
-import androidx.fragment.app.FragmentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinnova.wallet.MainActivity
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -36,14 +37,18 @@ class BiometricWalletImportTest {
         val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"
             .toCharArray()
 
-        assertThrows(IllegalArgumentException::class.java) {
-            importer.beginImport(
-                FragmentActivity(),
-                phrase,
-                onImported = { throw AssertionError("Invalid phrase must not import") },
-                onError = { _, _ -> },
-                onFailed = {}
-            )
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertThrows(IllegalArgumentException::class.java) {
+                    importer.beginImport(
+                        activity,
+                        phrase,
+                        onImported = { throw AssertionError("Invalid phrase must not import") },
+                        onError = { _, _ -> },
+                        onFailed = {}
+                    )
+                }
+            }
         }
 
         assertTrue(phrase.all { it == '\u0000' })
@@ -57,14 +62,18 @@ class BiometricWalletImportTest {
         file.writeBytes(existing)
         val phrase = validTestPhrase.toCharArray()
 
-        assertThrows(IllegalStateException::class.java) {
-            importer.beginImport(
-                FragmentActivity(),
-                phrase,
-                onImported = { throw AssertionError("Existing wallet must not be replaced") },
-                onError = { _, _ -> },
-                onFailed = {}
-            )
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertThrows(IllegalStateException::class.java) {
+                    importer.beginImport(
+                        activity,
+                        phrase,
+                        onImported = { throw AssertionError("Existing wallet must not be replaced") },
+                        onError = { _, _ -> },
+                        onFailed = {}
+                    )
+                }
+            }
         }
 
         assertTrue(phrase.all { it == '\u0000' })

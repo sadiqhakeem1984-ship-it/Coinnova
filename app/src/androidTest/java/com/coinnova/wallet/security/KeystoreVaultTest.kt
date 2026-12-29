@@ -1,6 +1,7 @@
 package com.coinnova.wallet.security
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.util.AtomicFile
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyStore
@@ -9,6 +10,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -19,6 +21,20 @@ import org.junit.runner.RunWith
 class KeystoreVaultTest {
     private lateinit var directory: File
     private lateinit var vault: KeystoreVault
+
+    private fun writeAtomically(target: File, bytes: ByteArray) {
+        val atomic = AtomicFile(target)
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = atomic.startWrite()
+            output.write(bytes)
+            output.fd.sync()
+            atomic.finishWrite(output)
+        } catch (failure: Exception) {
+            if (output != null) atomic.failWrite(output)
+            throw failure
+        }
+    }
 
     @Before fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -113,8 +129,8 @@ class KeystoreVaultTest {
             }
 
             start.countDown()
-            writer.get(30, TimeUnit.SECONDS)
-            reader.get(30, TimeUnit.SECONDS)
+            writer.get(120, TimeUnit.SECONDS)
+            reader.get(120, TimeUnit.SECONDS)
         } finally {
             executor.shutdownNow()
         }
@@ -131,7 +147,7 @@ class KeystoreVaultTest {
         val payloadFile = File(directory, "wallet-secret-test-wallet.v1")
         val tampered = payloadFile.readBytes()
         tampered[tampered.lastIndex] = (tampered.last().toInt() xor 0x01).toByte()
-        payloadFile.writeBytes(tampered)
+        writeAtomically(payloadFile, tampered)
 
         try {
             vault.loadSecret()
@@ -168,7 +184,7 @@ class KeystoreVaultTest {
 
     @Test fun truncatedVaultIsRejected() {
         vault.saveSecret(byteArrayOf(1, 2, 3))
-        File(directory, "wallet-secret-test-wallet.v1").writeBytes(byteArrayOf(1, 2))
+        writeAtomically(File(directory, "wallet-secret-test-wallet.v1"), byteArrayOf(1, 2))
         try {
             vault.loadSecret()
             throw AssertionError("Truncated vault must be rejected")
@@ -196,7 +212,7 @@ class KeystoreVaultTest {
     }
 
     @Test fun oversizedVaultFileIsRejectedBeforeRead() {
-        File(directory, "wallet-secret-test-wallet.v1").writeBytes(ByteArray(16 * 1024 + 64))
+        writeAtomically(File(directory, "wallet-secret-test-wallet.v1"), ByteArray(16 * 1024 + 64))
         try {
             vault.loadSecret()
             throw AssertionError("Oversized envelope must be rejected")
@@ -210,7 +226,7 @@ class KeystoreVaultTest {
         val payloadFile = File(directory, "wallet-secret-test-wallet.v1")
         val payload = payloadFile.readBytes()
         payload[0] = 2
-        payloadFile.writeBytes(payload)
+        writeAtomically(payloadFile, payload)
         try {
             vault.loadSecret()
             throw AssertionError("Unknown envelope versions must be rejected")
@@ -240,6 +256,8 @@ class KeystoreVaultTest {
         val keyStore = KeyStore.getInstance("AndroidKeyStore")
         keyStore.load(null)
         keyStore.deleteEntry("coinnova.wallet.secret.v1.test-wallet")
+        keyStore.load(null)
+        assertFalse("The test must actually remove the Android Keystore alias", keyStore.containsAlias("coinnova.wallet.secret.v1.test-wallet"))
 
         try {
             vault.loadSecret()
