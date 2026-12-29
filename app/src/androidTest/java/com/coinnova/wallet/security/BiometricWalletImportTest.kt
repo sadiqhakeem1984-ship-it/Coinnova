@@ -51,7 +51,7 @@ class BiometricWalletImportTest {
             }
         }
 
-        assertTrue(phrase.all { it == '\\u0000' })
+        assertTrue(phrase.all { it == '\u0000' })
         assertFalse(File(directory, "biometric-wallet-$walletId.v1").exists())
     }
 
@@ -76,7 +76,7 @@ class BiometricWalletImportTest {
             }
         }
 
-        assertTrue(phrase.all { it == '\\u0000' })
+        assertTrue(phrase.all { it == '\u0000' })
         assertArrayEquals(existing, file.readBytes())
     }
 }
