@@ -113,7 +113,8 @@ internal class BiometricEthereumTransactionSigner(
                         "Stored recovery material is invalid"
                     }
                     val node = NativeMnemonicDerivation.deriveNode(mnemonic)
-                    val derivedAddress = Keys.toChecksumAddress(Keys.getAddress(node.privateKey))
+                    val derivedKeyPair = ECKeyPair.create(node.privateKey)
+                    val derivedAddress = Keys.toChecksumAddress(Keys.getAddress(derivedKeyPair.publicKey))
                     require(derivedAddress.equals(validated.sender, ignoreCase = true)) {
                         "Transaction sender does not match the unlocked wallet"
                     }
