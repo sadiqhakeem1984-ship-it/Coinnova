@@ -25,6 +25,8 @@ jobs:
         run: node --check server/dummy-wallet/service.js
       - name: Check dummy wallet HTTP routes JavaScript syntax
         run: node --check server/dummy-wallet/http.js
+      - name: Check PostgreSQL pool and migration JavaScript syntax
+        run: node --check server/db/postgres.js && node --check server/dummy-wallet/migrate.js
       - name: Run wallet backend policy tests
         run: npm test
       - name: Check HTML structure and required safety labels
