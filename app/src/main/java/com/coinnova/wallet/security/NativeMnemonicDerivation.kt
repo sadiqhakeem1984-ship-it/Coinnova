@@ -5,6 +5,7 @@ import java.util.Locale
 import org.web3j.crypto.Bip32ECKeyPair
 import org.web3j.crypto.MnemonicUtils
 import org.web3j.crypto.Keys
+import org.web3j.crypto.ECKeyPair
 
 /**
  * Native-only BIP-39/BIP-32 foundation.
@@ -60,7 +61,8 @@ internal object NativeMnemonicDerivation {
         derivationPath: String = "m/44'/60'/0'/0/0"
     ): String {
         val node = deriveNode(mnemonic, passphrase, derivationPath)
-        return Keys.toChecksumAddress(Keys.getAddress(node.privateKey))
+        val keyPair = ECKeyPair.create(node.privateKey)
+        return Keys.toChecksumAddress(Keys.getAddress(keyPair.publicKey))
     }
 
     /**
