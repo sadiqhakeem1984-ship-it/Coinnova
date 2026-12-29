@@ -70,7 +70,8 @@ function createDummyWalletService({ pool, isAdmin = async () => false }) {
     const amountMinor=parseUsdtAmount(amount), selectedNetwork=validateNetwork(network);
     if (idempotencyKey.length>128) throw new Error('Invalid request ID.');
     const admin=await isAdmin(actorUserId);
-    if (fromUserId!==actorUserId && !admin) throw new Error('Only an authorized administrator can spend the master wallet.');
+    if (fromUserId!==actorUserId && fromUserId!==MASTER_USER_ID) throw new Error('An administrator may distribute only from the master demo wallet.');
+    if (fromUserId===MASTER_USER_ID && !admin) throw new Error('Master wallet access denied.');
     return transaction(async client=>{
       const prior=await client.query('SELECT id,amount_minor,transaction_type FROM dummy_wallet_transactions WHERE idempotency_key=$1',[idempotencyKey]);
       if(prior.rowCount) return {duplicate:true,transactionId:prior.rows[0].id};
