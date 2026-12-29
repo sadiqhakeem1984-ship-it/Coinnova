@@ -4,46 +4,41 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111315"><title>CoinNova DNV Wallet · Learning Mode</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#101112;color:#f4f5f6}*{box-sizing:border-box}body{margin:0;padding:18px 12px 40px;background:radial-gradient(circle at 20% 0,#27351c,#101112 42%)}main{max-width:680px;margin:auto}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.top{margin:8px 0 18px}.brand{font-size:23px;font-weight:850}.pill{font-size:11px;border:1px solid #a8e936;color:#c8f77a;padding:6px 10px;border-radius:30px}.card{background:#1b1d1f;border:1px solid #36393c;border-radius:18px;padding:17px;margin:13px 0}.balance{font-size:34px;font-weight:800;color:#b8ed56;margin:12px 0 4px;overflow-wrap:anywhere}.muted{color:#a2a6aa;font-size:13px;line-height:1.5}.notice{background:#352d19;border:1px solid #80662b;color:#ffe3a2;padding:12px;border-radius:12px;font-size:12px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#111416;padding:12px;border-radius:12px}.stat small{color:#a4a9ad}.stat strong{display:block;margin-top:6px;overflow-wrap:anywhere}label{display:block;margin:13px 0 6px;color:#c5c8cb;font-size:13px}input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #41464a;background:#111416;color:#fff;font:inherit}button{border:0;border-radius:11px;padding:13px 15px;background:#b8ed56;color:#182000;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#303437;color:#f4f5f6;border:1px solid #4a4f53}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:120px}.history{display:flex;flex-direction:column;gap:8px}.item{background:#111416;border-radius:10px;padding:11px}.item strong{display:block;font-size:13px}.item small{color:#9ea4a8}.good{color:#b8ed56}.hidden{display:none!important}footer{text-align:center;margin:20px 0;color:#92989d;font-size:11px}@media(max-width:440px){.grid{grid-template-columns:1fr}.balance{font-size:29px}}
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#101112;color:#f4f5f6}*{box-sizing:border-box}body{margin:0;padding:18px 12px 40px;background:radial-gradient(circle at 20% 0,#27351c,#101112 42%)}main{max-width:680px;margin:auto}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.top{margin:8px 0 18px}.brand{font-size:23px;font-weight:850}.pill{font-size:11px;border:1px solid #a8e936;color:#c8f77a;padding:6px 10px;border-radius:30px}.card{background:#1b1d1f;border:1px solid #36393c;border-radius:18px;padding:17px;margin:13px 0}.balance{font-size:34px;font-weight:800;color:#b8ed56;margin:12px 0 4px;overflow-wrap:anywhere}.muted{color:#a2a6aa;font-size:13px;line-height:1.5}.notice{background:#352d19;border:1px solid #80662b;color:#ffe3a2;padding:12px;border-radius:12px;font-size:12px;line-height:1.5}label{display:block;margin:13px 0 6px;color:#c5c8cb;font-size:13px}input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #41464a;background:#111416;color:#fff;font:inherit}button{border:0;border-radius:11px;padding:13px 15px;background:#b8ed56;color:#182000;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#303437;color:#f4f5f6;border:1px solid #4a4f53}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:120px}.history{display:flex;flex-direction:column;gap:8px}.item{background:#111416;border-radius:10px;padding:11px}.item strong{display:block;font-size:13px}.item small{color:#9ea4a8}.hidden{display:none!important}footer{text-align:center;margin:20px 0;color:#92989d;font-size:11px}.status{min-height:20px;margin-top:10px}.good{color:#b8ed56}.danger{color:#ffb1a8}@media(max-width:440px){.balance{font-size:29px}}
 </style>
 </head>
 <body><main>
 <header class="top"><div class="brand">◈ CoinNova</div><span class="pill">COINNOVA DNV</span></header>
-<div class="notice"><strong>DNV · DEMO NO VALUE.</strong> DNV means Demo No Value. All balances, addresses and transfers are simulated for learning. They are not Tether USDT or real blockchain assets, cannot be deposited, withdrawn, redeemed or exchanged, and demo network labels do not route on real blockchains.</div>
+<div class="notice"><strong>DNV · DEMO NO VALUE.</strong> All balances and transfers are simulated for learning. DNV is not Tether USDT or a public blockchain asset. It cannot be deposited, withdrawn, redeemed or exchanged. Network labels are simulations only.</div>
+<section id="configWarning" class="card">
+<strong>Wallet connection setup required</strong>
+<p class="muted">The public Supabase project URL, public anon key and deployed CoinNova API URL must be configured in <code>dummy-wallet-config.js</code>. Never put a database password or Supabase service-role key in this file.</p>
+</section>
+<section id="authCard" class="card">
+<h2 style="margin:0 0 8px">CoinNova member account</h2><p class="muted">Sign up or sign in to access your cloud-backed DNV learning wallet.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Your account password">
+<div class="actions"><button id="signIn">Sign In</button><button id="signUp" class="secondary">Create Account</button></div>
+<p id="authStatus" class="muted status" role="status"></p>
+</section>
+<section id="walletPanel" class="hidden">
 <section class="card">
 <div class="row"><strong>My practice wallet</strong><span class="pill">DNV</span></div>
-<div class="muted">USDT · DNV balance</div><div id="balance" class="balance">50.00 USDT · DNV</div>
-<div class="muted">Your personal demo wallet ID</div><div id="walletId" style="font-weight:800;margin:8px 0;overflow-wrap:anywhere">CN-DEMO-LOCAL</div>
-<div class="actions"><button id="share">Share demo wallet</button><button id="copy" class="secondary">Copy Wallet ID</button></div>
+<div class="muted">USDT · DNV balance</div><div id="balance" class="balance">—</div>
+<div class="muted">Your personal demo Wallet ID</div><div id="walletId" style="font-weight:800;margin:8px 0;overflow-wrap:anywhere">Loading…</div>
+<div class="actions"><button id="share">Share demo wallet</button><button id="copy" class="secondary">Copy Wallet ID</button><button id="signOut" class="secondary">Sign Out</button></div>
 </section>
-<section class="card"><h2 style="margin:0 0 8px">Practice send / receive</h2><p class="muted">This preview stores data only in this browser. Cross-device transfers require the CoinNova account and database service to be deployed; this page does not pretend to send funds to another person yet.</p>
-<label for="recipient">Recipient demo Wallet ID</label><input id="recipient" placeholder="CN-DEMO-...">
+<section class="card"><h2 style="margin:0 0 8px">Practice send / receive</h2>
+<p class="muted">Transfers update the internal CoinNova DNV ledger only. They do not create public blockchain transactions.</p>
+<label for="recipient">Recipient demo Wallet ID</label><input id="recipient" placeholder="CN-DEMO-…">
 <label for="amount">Amount (Dummy USDT)</label><input id="amount" type="number" min="0.01" max="256000000" step="0.01" placeholder="10.00">
-<label for="network">Practice network</label><select id="network"><option value="DEMO-TRC20">DNV-TRC20 · TRON simulation</option><option value="DEMO-ERC20">DNV-ERC20 · Ethereum simulation</option><option value="DEMO-BEP20">DNV-BEP20 · BNB simulation</option><option value="DEMO-BTC">DNV-BTC · Bitcoin learning simulation</option></select>
-<div class="actions"><button id="send">Simulate send</button><button id="receive" class="secondary">Show receive details</button></div>
-<p id="status" class="muted" role="status"></p>
+<label for="network">Practice network</label><select id="network"><option value="DEMO-TRC20">DNV-TRC20 · TRON simulation</option><option value="DEMO-ERC20">DNV-ERC20 · Ethereum simulation</option><option value="DEMO-BEP20">DNV-BEP20 · BNB simulation</option><option value="DEMO-BTC">DNV-BTC · Bitcoin simulation</option></select>
+<div class="actions"><button id="send">Simulate send</button><button id="refresh" class="secondary">Refresh wallet</button></div>
+<p id="walletStatus" class="muted status" role="status"></p>
 </section>
-<section class="card"><div class="row"><h2 style="margin:0">Address practice</h2><span class="pill">FAKE EXAMPLES</span></div>
-<p class="muted">Illustrative DNV formats only. These identifiers are deliberately non-routable, not valid deposit addresses.</p>
-<div class="stat"><small>TRON-like demo identifier</small><strong>DNV-T-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Ethereum-like demo identifier</small><strong>DNV-0x-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Bitcoin-like demo identifier</small><strong>DNV-BTC-COINNOVA-0001</strong></div>
+<section class="card"><div class="row"><h2 style="margin:0">Practice transaction history</h2><span class="pill">LEDGER</span></div><div id="history" class="history"><p class="muted">Loading…</p></div></section>
 </section>
-<section class="card"><h2 style="margin-top:0">Practice transaction history</h2><div id="history" class="history"><p class="muted">No simulated transactions yet.</p></div></section>
 <footer>CoinNova DNV © 2026 · DNV = Demo No Value · Simulated learning tool only</footer>
 </main>
-<script>
-(()=>{'use strict';
-const KEY='coinnova.dummyWallet.local.v1',$=id=>document.getElementById(id);
-const initial=()=>({walletId:'CN-DEMO-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(),balanceCents:5000,history:[{type:'Welcome bonus',amountCents:5000,network:'DEMO-ERC20',date:new Date().toISOString(),note:'One-time local preview bonus'}]});
-let state;try{state=JSON.parse(localStorage.getItem(KEY))||initial();}catch{state=initial();}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
-function money(cents){return (cents/100).toFixed(2)+' USDT · DNV';}
-function render(){ $('balance').textContent=money(state.balanceCents);$('walletId').textContent=state.walletId;$('history').replaceChildren();if(!state.history.length){$('history').textContent='No simulated transactions yet.';return;}for(const tx of state.history.slice().reverse().slice(0,30)){const item=document.createElement('div');item.className='item';const title=document.createElement('strong');title.textContent=tx.type+' · '+money(tx.amountCents);const detail=document.createElement('small');detail.textContent=tx.network+' · '+new Date(tx.date).toLocaleString()+(tx.note?' · '+tx.note:'');item.append(title,detail);$('history').append(item);}}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.walletId);$('status').textContent='Demo Wallet ID copied.';}catch{$('status').textContent='Copy unavailable; select the Wallet ID manually.';}};
-$('share').onclick=async()=>{const url=location.href.split('#')[0]+'#wallet='+encodeURIComponent(state.walletId);try{if(navigator.share)await navigator.share({title:'CoinNova Dummy Wallet',text:'Practice wallet ID: '+state.walletId+' (DEMO ONLY)',url});else{await navigator.clipboard.writeText(url);$('status').textContent='Demo share link copied. It identifies your wallet but does not enable cross-device transfers yet.';}}catch{}};
-$('send').onclick=()=>{const recipient=$('recipient').value.trim().toUpperCase(),amount=Number($('amount').value),network=$('network').value;if(!/^CN-DEMO-[A-F0-9]{10,16}$/.test(recipient)){ $('status').textContent='Enter a demo Wallet ID in CN-DEMO-… format.';return;}if(recipient===state.walletId){$('status').textContent='Choose another demo wallet ID.';return;}if(!Number.isFinite(amount)||amount<=0||!Number.isInteger(amount*100)){ $('status').textContent='Enter a positive amount with up to 2 decimal places.';return;}const cents=Math.round(amount*100);if(cents>state.balanceCents){$('status').textContent='Insufficient demo balance.';return;}$('status').textContent='This local preview cannot credit another member. Shared transfers activate only after server-side account and ledger deployment.';};
-$('receive').onclick=()=>{$('status').textContent='Receive practice: share your Wallet ID. This preview does not accept real deposits or cross-device credits.';};
-if(location.hash.startsWith('#wallet=')){$('recipient').value='';$('status').textContent='A shared demo Wallet ID was opened. Sign-in and server ledger are required before transfers can be credited.';}
-save();render();
-})();
-</script>
+<script src="./dummy-wallet-config.js"></script><script src="./dummy-wallet-auth.js"></script>
 </body></html>
