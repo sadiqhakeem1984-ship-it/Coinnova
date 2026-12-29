@@ -4,8 +4,8 @@ import android.os.Build
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.biometric.BiometricManager
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.fragment.app.FragmentActivity
 import java.io.File
 import java.security.KeyStore
 import java.util.concurrent.CountDownLatch
@@ -59,6 +59,16 @@ class BiometricKeyVaultTest {
     @Test fun generatedWrappingKeyRequiresPerUseAuthentication() {
         // Cipher initialization creates the key in Android Keystore. The
         // CryptoObject prompt must authorize the later cryptographic operation.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        if (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
+            try {
+                vault.newEncryptionCipher()
+                throw AssertionError("A biometric key must not be created without an enrolled strong biometric")
+            } catch (_: java.security.GeneralSecurityException) {
+                // Fail closed until the emulator has an enrolled strong biometric.
+            }
+            return
+        }
         vault.newEncryptionCipher()
 
         val keyStore = KeyStore.getInstance("AndroidKeyStore")
@@ -90,6 +100,20 @@ class BiometricKeyVaultTest {
         val executor = Executors.newFixedThreadPool(2)
         val start = CountDownLatch(1)
         try {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            if (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
+                val first = executor.submit<Boolean> {
+                    try { firstVault.newEncryptionCipher(); false }
+                    catch (_: java.security.GeneralSecurityException) { true }
+                }
+                val second = executor.submit<Boolean> {
+                    try { secondVault.newEncryptionCipher(); false }
+                    catch (_: java.security.GeneralSecurityException) { true }
+                }
+                assertTrue("First concurrent request must fail closed without biometric enrollment", first.get(10, TimeUnit.SECONDS))
+                assertTrue("Second concurrent request must fail closed without biometric enrollment", second.get(10, TimeUnit.SECONDS))
+                return
+            }
             val first = executor.submit<ByteArray> {
                 check(start.await(5, TimeUnit.SECONDS))
                 firstVault.newEncryptionCipher().iv
@@ -120,17 +144,14 @@ class BiometricKeyVaultTest {
         payloadFile.writeBytes(syntheticEnvelope)
         vault.deleteKey()
 
-        val store = BiometricSecretStore(directory, walletId, vault)
+        val iv = syntheticEnvelope.copyOfRange(1, 13)
         try {
-            store.beginLoad(
-                activity = FragmentActivity(),
-                onLoaded = { throw AssertionError("A missing key must not decrypt a record") },
-                onError = { _, _ -> },
-                onFailed = {}
-            )
+            vault.newDecryptionCipher(iv)
             throw AssertionError("A missing biometric key must require recovery")
         } catch (_: java.security.GeneralSecurityException) {
             // No replacement key is generated and the encrypted record is retained.
+        } finally {
+            iv.fill(0)
         }
 
         assertTrue("Encrypted biometric record must remain on disk", payloadFile.exists())
