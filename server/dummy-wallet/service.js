@@ -38,21 +38,25 @@ function createDummyWalletService({ pool, isAdmin = async () => false }) {
     return transaction(async client => {
       const existing = await client.query('SELECT user_id,wallet_id,balance_minor,welcome_bonus_claimed FROM dummy_wallet_accounts WHERE user_id=$1 FOR UPDATE',[userId]);
       if (existing.rowCount) return publicAccount(existing.rows[0]);
+      const master = await client.query("SELECT balance_minor FROM dummy_wallet_accounts WHERE user_id=$1 FOR UPDATE",[MASTER_USER_ID]);
+      if (!master.rowCount || BigInt(master.rows[0].balance_minor) < WELCOME_BONUS_MINOR) throw new Error('Master demo supply is insufficient for the welcome bonus.');
       const walletId = makeWalletId();
       const created = await client.query(
-        "INSERT INTO dummy_wallet_accounts(user_id,wallet_id,role,balance_minor,welcome_bonus_claimed) VALUES($1,$2,'member',$3,TRUE) ON CONFLICT(user_id) DO NOTHING RETURNING user_id,wallet_id,balance_minor,welcome_bonus_claimed",
-        [userId, walletId, WELCOME_BONUS_MINOR.toString()]
+        "INSERT INTO dummy_wallet_accounts(user_id,wallet_id,role,balance_minor,welcome_bonus_claimed) VALUES($1,$2,'member',0,FALSE) ON CONFLICT(user_id) DO NOTHING RETURNING user_id,wallet_id,balance_minor,welcome_bonus_claimed",
+        [userId, walletId]
       );
       if (!created.rowCount) {
         const raced = await client.query('SELECT user_id,wallet_id,balance_minor,welcome_bonus_claimed FROM dummy_wallet_accounts WHERE user_id=$1 FOR UPDATE',[userId]);
         return publicAccount(raced.rows[0]);
       }
+      await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor-$2 WHERE user_id=$1',[MASTER_USER_ID,WELCOME_BONUS_MINOR.toString()]);
+      await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor+$2,welcome_bonus_claimed=TRUE WHERE user_id=$1',[userId,WELCOME_BONUS_MINOR.toString()]);
       await client.query(
-        "INSERT INTO dummy_wallet_transactions(idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,NULL,$2,$3,'welcome_bonus','DEMO-ERC20')",
-        ['welcome:'+userId,userId,WELCOME_BONUS_MINOR.toString()]
+        "INSERT INTO dummy_wallet_transactions(idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,$2,$3,$4,'welcome_bonus','DEMO-ERC20')",
+        ['welcome:'+userId,MASTER_USER_ID,userId,WELCOME_BONUS_MINOR.toString()]
       );
       await client.query("INSERT INTO dummy_wallet_audit_log(actor_user_id,action,details) VALUES($1,'welcome_bonus_credited',jsonb_build_object('amount','50.00','walletId',$2))",[userId,walletId]);
-      return publicAccount(created.rows[0]);
+      return publicAccount({...created.rows[0],balance_minor:WELCOME_BONUS_MINOR.toString(),welcome_bonus_claimed:true});
     });
   }
   async function getWallet(userId) {
