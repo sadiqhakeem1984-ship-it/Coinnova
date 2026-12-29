@@ -21,6 +21,8 @@ jobs:
         run: node --check server/recovery/service.js
       - name: Check referral service JavaScript syntax
         run: node --check server/referrals/service.js
+      - name: Check dummy wallet service JavaScript syntax
+        run: node --check server/dummy-wallet/service.js
       - name: Run wallet backend policy tests
         run: npm test
       - name: Check HTML structure and required safety labels

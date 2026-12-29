@@ -11,6 +11,13 @@ CoinNova is an experimental, non-custodial wallet prototype. It is not audited a
 - Tron Nile: locally derived testnet address, read-only TRX balance and recent transaction history.
 - Home, Wallet/Assets, Market, Trade, Futures and Profile navigation; market/trading screens are illustrative UI, not live execution.
 
+## CoinNova DNV learning wallet (new development branch)
+- A separate learning-mode page is available at `dummy-wallet.html`.
+- The browser-only preview starts with a simulated $50 balance and uses DNV (Demo No Value) branding and clearly identifies simulated addresses and networks.
+- A PostgreSQL ledger schema and transactional service foundation define the 256,000,000.00 dummy-USDT master supply, one-time $50 welcome credit, member transfers, admin distributions, and audit history.
+- The shared member ledger is **not live yet**: authenticated account endpoints, database provisioning, admin identity configuration, deployment, and cross-device integration are still required. The browser preview cannot credit another person's wallet.
+- DNV balances are not Tether USDT, have no redemption value, and cannot be deposited, withdrawn, exchanged, or broadcast on a blockchain.
+
 ## Not yet enabled
 - BTC Signet and TRX Nile sending, fee estimation and transaction signing.
 - USDT ERC-20, TRC-20 and BEP-20 balances/transfers. These remain disabled until test-token contracts are explicitly verified and end-to-end tests pass.
