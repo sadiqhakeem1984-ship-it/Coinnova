@@ -27,6 +27,8 @@ jobs:
         run: node --check server/dummy-wallet/http.js
       - name: Check PostgreSQL connection and migration JavaScript syntax
         run: node --check server/dummy-wallet/postgres.js && node --check server/dummy-wallet/migrate.js
+      - name: Check Supabase migration security invariants
+        run: node --test test/dummy-wallet-supabase-migration.test.js
       - name: Run wallet backend policy tests
         run: npm test
       - name: Check HTML structure and required safety labels
