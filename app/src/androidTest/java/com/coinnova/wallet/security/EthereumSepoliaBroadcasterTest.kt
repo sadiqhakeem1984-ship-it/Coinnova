@@ -15,9 +15,17 @@ class EthereumSepoliaBroadcasterTest {
             "0xaa36a7",
             broadcaster.parseChainId("""{"jsonrpc":"2.0","id":0,"result":"0xaa36a7"}""")
         )
-        assertThrows(IllegalArgumentException::class.java) {
+        assertEquals(
+            "0x1",
             broadcaster.parseChainId("""{"jsonrpc":"2.0","id":0,"result":"0x1"}""")
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            broadcaster.requireSepoliaChainId("""{"jsonrpc":"2.0","id":0,"result":"0x1"}""")
         }
+        assertEquals(
+            "0xaa36a7",
+            broadcaster.requireSepoliaChainId("""{"jsonrpc":"2.0","id":0,"result":"0xaa36a7"}""")
+        )
     }
 
     @Test fun rejectsUnexpectedChainResponseIdAndRpcError() {
