@@ -2,33 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111315"><title>CoinNova Dummy Wallet · Learning Mode</title>
+<meta name="theme-color" content="#111315"><title>CoinNova DNV Wallet · Learning Mode</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#101112;color:#f4f5f6}*{box-sizing:border-box}body{margin:0;padding:18px 12px 40px;background:radial-gradient(circle at 20% 0,#27351c,#101112 42%)}main{max-width:680px;margin:auto}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.top{margin:8px 0 18px}.brand{font-size:23px;font-weight:850}.pill{font-size:11px;border:1px solid #a8e936;color:#c8f77a;padding:6px 10px;border-radius:30px}.card{background:#1b1d1f;border:1px solid #36393c;border-radius:18px;padding:17px;margin:13px 0}.balance{font-size:34px;font-weight:800;color:#b8ed56;margin:12px 0 4px;overflow-wrap:anywhere}.muted{color:#a2a6aa;font-size:13px;line-height:1.5}.notice{background:#352d19;border:1px solid #80662b;color:#ffe3a2;padding:12px;border-radius:12px;font-size:12px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#111416;padding:12px;border-radius:12px}.stat small{color:#a4a9ad}.stat strong{display:block;margin-top:6px;overflow-wrap:anywhere}label{display:block;margin:13px 0 6px;color:#c5c8cb;font-size:13px}input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #41464a;background:#111416;color:#fff;font:inherit}button{border:0;border-radius:11px;padding:13px 15px;background:#b8ed56;color:#182000;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#303437;color:#f4f5f6;border:1px solid #4a4f53}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:120px}.history{display:flex;flex-direction:column;gap:8px}.item{background:#111416;border-radius:10px;padding:11px}.item strong{display:block;font-size:13px}.item small{color:#9ea4a8}.good{color:#b8ed56}.hidden{display:none!important}footer{text-align:center;margin:20px 0;color:#92989d;font-size:11px}@media(max-width:440px){.grid{grid-template-columns:1fr}.balance{font-size:29px}}
 </style>
 </head>
 <body><main>
-<header class="top"><div class="brand">◈ CoinNova</div><span class="pill">DUMMY LEARNING MODE</span></header>
-<div class="notice"><strong>DEMO ONLY — NO REAL VALUE.</strong> These balances and addresses are simulated for education. They are not Tether USDT, not blockchain deposits, and cannot be withdrawn, redeemed, or sent to an exchange. Demo network labels are not real network routing.</div>
+<header class="top"><div class="brand">◈ CoinNova</div><span class="pill">COINNOVA DNV</span></header>
+<div class="notice"><strong>DNV · DEMO NO VALUE.</strong> DNV means Demo No Value. All balances, addresses and transfers are simulated for learning; they are not Tether USDT or real blockchain assets, and cannot be deposited, withdrawn, redeemed or exchanged. They are not Tether USDT, not blockchain deposits, and cannot be withdrawn, redeemed, or sent to an exchange. Demo network labels are not real network routing.</div>
 <section class="card">
-<div class="row"><strong>My practice wallet</strong><span class="pill">SIMULATED</span></div>
-<div class="muted">Dummy USDT balance</div><div id="balance" class="balance">50.00 USDT</div>
+<div class="row"><strong>My practice wallet</strong><span class="pill">DNV</span></div>
+<div class="muted">USDT · DNV balance</div><div id="balance" class="balance">50.00 USDT · DNV</div>
 <div class="muted">Your personal demo wallet ID</div><div id="walletId" style="font-weight:800;margin:8px 0;overflow-wrap:anywhere">CN-DEMO-LOCAL</div>
 <div class="actions"><button id="share">Share demo wallet</button><button id="copy" class="secondary">Copy Wallet ID</button></div>
 </section>
 <section class="card"><h2 style="margin:0 0 8px">Practice send / receive</h2><p class="muted">This preview stores data only in this browser. Cross-device transfers require the CoinNova account and database service to be deployed; this page does not pretend to send funds to another person yet.</p>
 <label for="recipient">Recipient demo Wallet ID</label><input id="recipient" placeholder="CN-DEMO-...">
 <label for="amount">Amount (Dummy USDT)</label><input id="amount" type="number" min="0.01" max="256000000" step="0.01" placeholder="10.00">
-<label for="network">Practice network</label><select id="network"><option value="DEMO-TRC20">TRON · TRC20 (simulation)</option><option value="DEMO-ERC20">Ethereum · ERC20 (simulation)</option><option value="DEMO-BEP20">BNB · BEP20 (simulation)</option><option value="DEMO-BTC">Bitcoin (address-learning simulation only)</option></select>
+<label for="network">Practice network</label><select id="network"><option value="DEMO-TRC20">DNV-TRC20 · TRON simulation</option><option value="DEMO-ERC20">DNV-ERC20 · Ethereum simulation</option><option value="DEMO-BEP20">DNV-BEP20 · BNB simulation</option><option value="DEMO-BTC">DNV-BTC · Bitcoin learning simulation</option></select>
 <div class="actions"><button id="send">Simulate send</button><button id="receive" class="secondary">Show receive details</button></div>
 <p id="status" class="muted" role="status"></p>
 </section>
 <section class="card"><div class="row"><h2 style="margin:0">Address practice</h2><span class="pill">FAKE EXAMPLES</span></div>
-<p class="muted">Illustrative formats only. These are deliberately non-routable demo identifiers, not valid deposit addresses.</p>
-<div class="stat"><small>TRON-like demo identifier</small><strong>DEMO-T-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Ethereum-like demo identifier</small><strong>DEMO-0x-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Bitcoin-like demo identifier</small><strong>DEMO-BTC-COINNOVA-0001</strong></div>
+<p class="muted">Illustrative DNV formats only. These identifiers are deliberately non-routable, not valid deposit addresses.</p>
+<div class="stat"><small>TRON-like demo identifier</small><strong>DNV-T-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Ethereum-like demo identifier</small><strong>DNV-0x-COINNOVA-0001</strong></div><div class="stat" style="margin-top:8px"><small>Bitcoin-like demo identifier</small><strong>DNV-BTC-COINNOVA-0001</strong></div>
 </section>
 <section class="card"><h2 style="margin-top:0">Practice transaction history</h2><div id="history" class="history"><p class="muted">No simulated transactions yet.</p></div></section>
-<footer>CoinNova © 2026 · Learning tool only · No real crypto value</footer>
+<footer>CoinNova DNV © 2026 · DNV = Demo No Value · Simulated learning tool only</footer>
 </main>
 <script>
 (()=>{'use strict';
