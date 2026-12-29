@@ -85,7 +85,7 @@ function createDummyWalletService({ pool, isAdmin = async () => false }) {
       // This prevents opposite-direction transfers from deadlocking.
       const locked=await client.query(
         'SELECT user_id,wallet_id,role,balance_minor FROM dummy_wallet_accounts WHERE user_id = ANY($1::text[]) ORDER BY user_id FOR UPDATE',
-        [[...new Set([fromUserId,receiverId])]]
+        [[...new Set([fromUserId,receiverId])].sort()]
       );
       const accounts=new Map(locked.rows.map(row=>[row.user_id,row]));
       const sender=accounts.get(fromUserId), receiver=accounts.get(receiverId);
