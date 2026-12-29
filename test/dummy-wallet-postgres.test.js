@@ -34,7 +34,7 @@ test('allows explicit local non-TLS development and validates pool size', () => 
 test('migration runs under a transaction-scoped advisory lock and releases client', async () => {
   const calls=[];
   const client={
-    async query(sql,args) { calls.push({sql:String(sql).slice(0,90),args}); return { rows:[] }; },
+    async query(sql,args) { calls.push({sql:String(sql),args}); return { rows:[] }; },
     release() { calls.push({release:true}); }
   };
   const pool={ async connect(){ return client; } };
