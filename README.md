@@ -11,12 +11,12 @@ CoinNova is an experimental, non-custodial wallet prototype. It is not audited a
 - Tron Nile: locally derived testnet address, read-only TRX balance and recent transaction history.
 - Home, Wallet/Assets, Market, Trade, Futures and Profile navigation; market/trading screens are illustrative UI, not live execution.
 
-## CoinNova DNV learning wallet (new development branch)
-- A separate learning-mode page is available at `dummy-wallet.html`.
-- The browser-only preview starts with a simulated $50 balance and uses DNV (Demo No Value) branding and clearly identifies simulated addresses and networks.
-- A PostgreSQL ledger schema and transactional service foundation define the 256,000,000.00 dummy-USDT master supply, one-time $50 welcome credit, member transfers, admin distributions, and audit history.
-- The shared member ledger is **not live yet**: authenticated account endpoints, database provisioning, admin identity configuration, deployment, and cross-device integration are still required. The browser preview cannot credit another person's wallet.
-- DNV balances are not Tether USDT, have no redemption value, and cannot be deposited, withdrawn, exchanged, or broadcast on a blockchain.
+## CoinNova DNV learning wallet (development; not deployed)
+- The learning-mode page is `dummy-wallet.html`; it now includes Supabase email sign-up/sign-in, session refresh/sign-out, authenticated wallet and history loading, and simulated transfer requests to the backend API.
+- `dummy-wallet-config.js` is a public-client configuration template. Before use, set the Supabase project URL, public anon/publishable key, and deployed API base URL. Never put `DATABASE_URL`, a Supabase service-role key, or any private credential in this browser file.
+- The backend foundation defines the 256,000,000.00 DNV master supply, one-time $50 member welcome credit, member transfers, admin distributions, and audit history.
+- **Live use is not enabled yet.** The Supabase migration must be applied, trusted Render environment variables and exact allowed origins configured, and two-member end-to-end transfers verified before the shared wallet can be used.
+- DNV means Demo No Value. Balances and transfers are internal simulations, not Tether USDT or public blockchain transactions; they cannot be deposited, withdrawn, redeemed or exchanged.
 
 ## Not yet enabled
 - BTC Signet and TRX Nile sending, fee estimation and transaction signing.

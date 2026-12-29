@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Check wallet JavaScript syntax
-        run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs
+        run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs && node --check dummy-wallet-auth.js
       - name: Check recovery service JavaScript syntax
         run: node --check server/recovery/service.js
       - name: Check referral service JavaScript syntax
