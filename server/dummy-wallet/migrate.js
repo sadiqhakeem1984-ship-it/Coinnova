@@ -16,7 +16,7 @@ async function migrate() {
     await client.query('COMMIT');
     const connected = await checkPostgres(pool);
     if (!connected) throw new Error('PostgreSQL health check did not return success.');
-    process.stdout.write('CoinNova DNV PostgreSQL schema applied and connection verified.\\n');
+    process.stdout.write('CoinNova DNV PostgreSQL schema applied and connection verified.\n');
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -28,7 +28,7 @@ async function migrate() {
 
 if (require.main === module) {
   migrate().catch(error => {
-    process.stderr.write('CoinNova DNV migration failed: ' + error.message + '\\n');
+    process.stderr.write('CoinNova DNV migration failed: ' + error.message + '\n');
     process.exitCode = 1;
   });
 }
