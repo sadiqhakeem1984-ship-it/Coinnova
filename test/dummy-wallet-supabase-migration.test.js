@@ -32,3 +32,14 @@ test('demo ledger networks cannot be confused with production chain labels', () 
   }
   assert.doesNotMatch(normalized, /'btc'|'erc20'|'trc20'|'bep20'/);
 });
+
+const hardeningMigrationPath = path.join(__dirname, '..', 'supabase', 'migrations', '20261229130000_scope_dnv_idempotency_and_locking.sql');
+const hardeningMigration = fs.readFileSync(hardeningMigrationPath, 'utf8').replace(/--[^\\n]*/g, '').replace(/\\s+/g, ' ').toLowerCase();
+
+test('follow-up migration scopes idempotency to authenticated actor', () => {
+  assert.match(hardeningMigration, /add column if not exists actor_user_id text/);
+  assert.match(hardeningMigration, /alter column actor_user_id set not null/);
+  assert.match(hardeningMigration, /drop constraint if exists dummy_wallet_transactions_idempotency_key_key/);
+  assert.match(hardeningMigration, /unique index if not exists dummy_wallet_transactions_actor_idempotency_uidx/);
+  assert.match(hardeningMigration, /on dummy_wallet_transactions\\(actor_user_id, idempotency_key\\)/);
+});
