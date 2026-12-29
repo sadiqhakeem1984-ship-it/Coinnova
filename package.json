@@ -5,12 +5,14 @@
   "description": "CoinNova non-custodial wallet prototype and referral backend scaffold",
   "scripts": {
     "test": "node --test",
+    "start": "node server/dummy-wallet/server.js",
     "db:migrate:dummy": "node server/dummy-wallet/migrate.js"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
+    "express": "^5.1.0",
     "pg": "^8.16.3"
   }
 }

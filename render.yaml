@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: coinnova-dnv-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: COINNOVA_DNV_ADMIN_USER_IDS
+        sync: false
+      - key: COINNOVA_DNV_ALLOWED_ORIGINS
+        value: https://sadiqhakeem1984-ship-it.github.io
