@@ -59,3 +59,39 @@ mountDummyWalletRoutes({ app, service, requireAuth: verifiedSession, requireAdmi
 ```
 
 The connection code is ready to configure, but no live database is connected by this code change alone. A real provider URL/credentials and a server deployment are still required. Keep `DATABASE_URL` in the hosting platform's encrypted environment/secrets, not in GitHub source, browser JavaScript, or chat. Use a least-privilege runtime DB role, separate migration credentials, private networking where available, backups, and monitoring.
+
+## Supabase Auth middleware
+
+The repository now includes `server/dummy-wallet/supabase-auth.js`. It validates each bearer access token by asking the configured Supabase Auth endpoint (`GET /auth/v1/user`) and copies only the returned verified user ID into `req.auth.userId`. It does not trust user IDs or roles supplied in request bodies.
+
+Configure these server-only environment values:
+
+- `SUPABASE_URL`: project URL from Supabase project settings.
+- `SUPABASE_ANON_KEY`: public/anon key used by the server to call the Auth user endpoint. Never expose a service-role key in the browser.
+- `COINNOVA_DNV_ADMIN_USER_IDS`: comma-separated, server-controlled Supabase Auth user UUIDs allowed to use master-wallet distribution routes.
+
+Example server bootstrap:
+
+```js
+const { createSupabaseAuthMiddleware } = require('./supabase-auth');
+const { createPostgresPool } = require('./postgres');
+const { createDummyWalletService } = require('./service');
+const { mountDummyWalletRoutes } = require('./http');
+
+const auth = createSupabaseAuthMiddleware();
+const pool = createPostgresPool();
+const service = createDummyWalletService({
+  pool,
+  isAdmin: async userId => auth.isAdmin ? auth.isAdmin(userId) : false
+});
+mountDummyWalletRoutes({
+  app,
+  service,
+  requireAuth: auth.requireAuth,
+  requireAdmin: auth.requireAdmin
+});
+```
+
+For the service-level admin check, use the same explicit server-side allowlist. The helper exposes the middleware check, not an admin directory; pass an `isAdmin` callback backed by a trusted configuration source (for example, parse `COINNOVA_DNV_ADMIN_USER_IDS` with `parseAdminIds`). Do not rely on client metadata for admin privileges.
+
+This adapter is code-only until the Supabase URL, anon key, admin user ID and database credentials are configured in the hosting environment. Do not put secrets in GitHub files or chat. It still needs deployment and end-to-end testing against the actual project.
