@@ -94,4 +94,4 @@ mountDummyWalletRoutes({
 
 The helper exposes `isAdmin(userId)` from the same explicit server-side allowlist for the ledger service. Do not rely on client metadata for admin privileges.
 
-This adapter is code-only until the Supabase URL, anon key, admin user ID and database credentials are configured in the hosting environment. Do not put secrets in GitHub files or chat. It still needs deployment and end-to-end testing against the actual project.
+The Supabase Auth adapter and migration security invariants have automated Node tests in CI. This adapter is code-only until the Supabase URL, anon key, admin user ID and database credentials are configured in the hosting environment. Do not put secrets in GitHub files or chat. It still needs deployment and end-to-end testing against the actual project.
