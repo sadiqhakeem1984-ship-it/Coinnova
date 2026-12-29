@@ -95,3 +95,34 @@ mountDummyWalletRoutes({
 The helper exposes `isAdmin(userId)` from the same explicit server-side allowlist for the ledger service. Do not rely on client metadata for admin privileges.
 
 The Supabase Auth adapter and migration security invariants have automated Node tests in CI. This adapter is code-only until the Supabase URL, anon key, admin user ID and database credentials are configured in the hosting environment. Do not put secrets in GitHub files or chat. It still needs deployment and end-to-end testing against the actual project.
+
+## Server bootstrap and browser-origin protection
+
+The integration branch also includes `server/dummy-wallet/bootstrap.js`, which wires the PostgreSQL pool, Supabase Auth verifier, ledger service and HTTP routes into an Express-compatible app. It requires an exact trusted web-origin allowlist and rejects POST requests with a missing or untrusted `Origin`.
+
+Additional server environment variable:
+
+- `COINNOVA_DNV_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins for the deployed CoinNova web app (for example, `https://wallet.example`). Do not include URL paths or wildcard origins.
+
+Example:
+
+```js
+const express = require('express');
+const { mountCoinNovaDummyWallet } = require('./server/dummy-wallet/bootstrap');
+
+const app = express();
+app.use(express.json({ limit: '16kb' }));
+const dnv = mountCoinNovaDummyWallet({ app });
+dnv.checkReady().then(ready => {
+  if (!ready) throw new Error('CoinNova DNV database is not ready');
+  app.listen(process.env.PORT || 3000);
+}).catch(async error => {
+  console.error('CoinNova DNV startup failed:', error.message);
+  await dnv.close();
+  process.exitCode = 1;
+});
+```
+
+The hosting environment must supply the four required configuration groups: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `COINNOVA_DNV_ADMIN_USER_IDS`, and `COINNOVA_DNV_ALLOWED_ORIGINS`. Keep all values in the host's encrypted environment/secret manager. The example assumes the host already provides Express; this repository does not yet select or configure a hosting provider.
+
+Origin checking is a browser CSRF defense, not a substitute for HTTPS, a distributed rate limiter, request-size limits, secure session/token storage, monitoring, backups, or end-to-end tests. Add platform-level rate limits before public launch. No live server has been deployed by this code change.
