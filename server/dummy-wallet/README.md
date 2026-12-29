@@ -123,6 +123,6 @@ dnv.checkReady().then(ready => {
 });
 ```
 
-The hosting environment must supply the four required configuration groups: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `COINNOVA_DNV_ADMIN_USER_IDS`, and `COINNOVA_DNV_ALLOWED_ORIGINS`. Keep all values in the host's encrypted environment/secret manager. The example assumes the host already provides Express; this repository does not yet select or configure a hosting provider.
+The hosting environment must supply these five required configuration values: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `COINNOVA_DNV_ADMIN_USER_IDS`, and `COINNOVA_DNV_ALLOWED_ORIGINS`. Keep all values in the host's encrypted environment/secret manager. The example assumes the host already provides Express; this repository does not yet select or configure a hosting provider.
 
 Origin checking is a browser CSRF defense, not a substitute for HTTPS, a distributed rate limiter, request-size limits, secure session/token storage, monitoring, backups, or end-to-end tests. Add platform-level rate limits before public launch. No live server has been deployed by this code change.
