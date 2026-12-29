@@ -38,9 +38,7 @@ internal class EthereumSepoliaBroadcaster(
                     .put("id", 0)
                     .put("method", "eth_chainId")
                     .put("params", org.json.JSONArray()))
-                require(parseChainId(chainResponse) == "0xaa36a7") {
-                    "Configured RPC endpoint is not Ethereum Sepolia"
-                }
+                requireSepoliaChainId(chainResponse)
                 val sendResponse = postRpc(JSONObject()
                     .put("jsonrpc", "2.0")
                     .put("id", 1)
@@ -74,6 +72,15 @@ internal class EthereumSepoliaBroadcaster(
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** Parses the JSON-RPC chain id and fails closed unless it is Sepolia. */
+    internal fun requireSepoliaChainId(response: String): String {
+        val chainId = parseChainId(response)
+        require(chainId == "0xaa36a7") {
+            "Configured RPC endpoint is not Ethereum Sepolia"
+        }
+        return chainId
     }
 
     internal fun parseChainId(response: String): String {
