@@ -12,14 +12,14 @@ CREATE TABLE IF NOT EXISTS dummy_wallet_accounts (
 
 CREATE TABLE IF NOT EXISTS dummy_wallet_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  idempotency_key TEXT NOT NULL UNIQUE,
+  actor_user_id TEXT NOT NULL,\n  idempotency_key TEXT NOT NULL,
   sender_user_id TEXT REFERENCES dummy_wallet_accounts(user_id),
   receiver_user_id TEXT NOT NULL REFERENCES dummy_wallet_accounts(user_id),
   amount_minor NUMERIC(30,0) NOT NULL CHECK (amount_minor > 0),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('welcome_bonus','member_transfer','admin_distribution')),
   network_label TEXT NOT NULL CHECK (network_label IN ('DEMO-BTC','DEMO-ERC20','DEMO-TRC20','DEMO-BEP20')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (sender_user_id IS NULL OR sender_user_id <> receiver_user_id)
+  CHECK (sender_user_id IS NULL OR sender_user_id <> receiver_user_id),\n  UNIQUE (actor_user_id, idempotency_key)
 );
 
 CREATE INDEX IF NOT EXISTS dummy_wallet_tx_receiver_idx
