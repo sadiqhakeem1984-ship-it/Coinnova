@@ -4,9 +4,13 @@
   "private": true,
   "description": "CoinNova non-custodial wallet prototype and referral backend scaffold",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "db:migrate:dummy": "node server/dummy-wallet/migrate.js"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
-}
+}\n
