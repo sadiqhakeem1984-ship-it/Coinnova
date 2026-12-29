@@ -29,3 +29,33 @@ The middleware names above are host-provided functions, not built-in authenticat
 ## Value and network disclosure
 
 DNV means **Demo No Value**. The ledger is an internal learning simulation, not Tether USDT or a blockchain network. Balances cannot be deposited, withdrawn, redeemed, exchanged or broadcast. Network labels are educational labels only.
+
+## PostgreSQL connection and schema setup
+
+The repository now includes a PostgreSQL pool factory and a schema migration command:
+
+- `server/dummy-wallet/postgres.js` validates `DATABASE_URL`, creates a bounded `pg` pool, enables certificate-verified TLS by default, and exposes a lightweight connection check.
+- `server/dummy-wallet/migrate.js` applies `schema.sql` inside a transaction protected by a PostgreSQL advisory lock.
+- `npm run db:migrate:dummy` runs the migration. Run it once as a dedicated migration role before starting the API; do not run schema migrations on every web request.
+
+Configure the deployment environment (never commit these values):
+
+- `DATABASE_URL`: private PostgreSQL connection URL from the hosting/database provider.
+- `PGPOOL_MAX`: optional pool size, 1–50 (default 10).
+- `PGPOOL_IDLE_TIMEOUT_MS`: optional idle timeout, 1000–300000 (default 30000).
+- `PGSSL`: TLS verification is enabled by default. Set to `disable` only for a local, non-production database.
+
+Example server bootstrap (provider-specific authentication middleware must still be supplied):
+
+```js
+const { createPostgresPool, checkPostgres } = require('./postgres');
+const { createDummyWalletService } = require('./service');
+const { mountDummyWalletRoutes } = require('./http');
+
+const pool = createPostgresPool();
+await checkPostgres(pool);
+const service = createDummyWalletService({ pool, isAdmin: userId => adminDirectory.isAdmin(userId) });
+mountDummyWalletRoutes({ app, service, requireAuth: verifiedSession, requireAdmin: adminRole });
+```
+
+The connection code is ready to configure, but no live database is connected by this code change alone. A real provider URL/credentials and a server deployment are still required. Keep `DATABASE_URL` in the hosting platform's encrypted environment/secrets, not in GitHub source, browser JavaScript, or chat. Use a least-privilege runtime DB role, separate migration credentials, private networking where available, backups, and monitoring.
