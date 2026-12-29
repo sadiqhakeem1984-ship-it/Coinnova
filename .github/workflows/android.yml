@@ -47,3 +47,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: gradle --no-daemon :app:connectedDebugAndroidTest
+      - name: Upload verified debug APKs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coinnova-debug-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 7
