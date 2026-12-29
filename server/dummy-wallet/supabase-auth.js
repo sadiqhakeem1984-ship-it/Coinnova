@@ -54,7 +54,7 @@ function createSupabaseAuthMiddleware({
     return next();
   }
 
-  return { requireAuth, requireAdmin };
+  return { requireAuth, requireAdmin, isAdmin: userId => typeof userId === 'string' && admins.has(userId) };
 }
 
 module.exports = { createSupabaseAuthMiddleware, parseAdminIds };
