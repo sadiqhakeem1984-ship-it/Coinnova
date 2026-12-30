@@ -19,6 +19,16 @@
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Your account password">
 <div class="actions"><button id="signIn">Sign In</button><button id="signUp" class="secondary">Create Account</button></div>
 <p id="authStatus" class="muted status" role="status"></p>
+<div class="actions"><button id="forgotPassword" class="secondary" type="button">Forgot Password?</button></div>
+</section>
+<section id="resetCard" class="card hidden">
+<h2 style="margin:0 0 8px">Reset CoinNova password</h2>
+<p class="muted">Choose a new password to recover your account.</p>
+<label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+<label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter the new password again">
+<div class="actions"><button id="updatePassword">Update Password</button></div>
+<p id="resetStatus" class="muted status" role="status"></p>
+
 </section>
 <section id="walletPanel" class="hidden">
 <section class="card">
