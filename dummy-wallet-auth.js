@@ -5,7 +5,7 @@ const cleanBase=value=>String(value||'').trim().replace(/\/+$/,'');
 const supabaseUrl=cleanBase(cfg.supabaseUrl),apiBase=cleanBase(cfg.apiBaseUrl),anonKey=String(cfg.supabaseAnonKey||'').trim();
 const configured=/^https:\/\//i.test(supabaseUrl)&&/^https:\/\//i.test(apiBase)&&anonKey.length>20&&!/YOUR_|PLACEHOLDER/i.test(supabaseUrl+apiBase+anonKey);
 let session=null,wallet=null;
-async function fetchWithTimeout(url,options){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);try{return await fetchWithTimeout(url,{...options,signal:controller.signal});}catch(error){if(error&&error.name==='AbortError')throw new Error('Server response is taking too long. Please wait a minute and try Sign In again.');throw error;}finally{clearTimeout(timer);}}
+async function fetchWithTimeout(url,options){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(error&&error.name==='AbortError')throw new Error('Server response is taking too long. Please wait a minute and try Sign In again.');throw error;}finally{clearTimeout(timer);}}
 function status(id,message,kind=''){const el=$(id);el.textContent=message;el.className='muted status '+kind;}
 function readSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch{return null;}}
 function saveSession(value){session=value;localStorage.setItem(SESSION_KEY,JSON.stringify(value));}
