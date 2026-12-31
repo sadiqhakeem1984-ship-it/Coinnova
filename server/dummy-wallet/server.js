@@ -43,7 +43,12 @@ function createServer({ env = process.env, Pool, fetchImpl } = {}) {
       const ready = await wallet.checkReady();
       if (!ready) return res.status(503).json({ status: 'not_ready' });
       return res.status(200).json({ status: 'ready' });
-    } catch {
+    } catch (error) {
+      // Log only the PostgreSQL/network error code and error class. Never log
+      // connection strings, passwords, SQL, tokens, or raw upstream responses.
+      const code = typeof error?.code === 'string' ? error.code : 'no-code';
+      const errorType = typeof error?.name === 'string' ? error.name : 'Error';
+      console.error(`[CoinNova DNV] Readiness check failed: ${errorType} (${code})`);
       return res.status(503).json({ status: 'not_ready' });
     }
   });
