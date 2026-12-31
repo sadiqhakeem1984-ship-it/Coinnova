@@ -33,12 +33,22 @@ function createServer({ env = process.env, Pool, fetchImpl } = {}) {
   app.use(createCorsMiddleware(allowedOrigins));
 
   const wallet = mountCoinNovaDummyWallet({ app, env, Pool, fetchImpl });
-  app.get('/healthz', async (_req, res) => {
+  // Liveness must not depend on external services: Render uses this endpoint
+  // to decide whether the Node process has started and can accept traffic.
+  app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
+
+  // Readiness separately reports whether the database is reachable.
+  app.get('/readyz', async (_req, res) => {
     try {
       const ready = await wallet.checkReady();
       if (!ready) return res.status(503).json({ status: 'not_ready' });
-      return res.status(200).json({ status: 'ok' });
-    } catch {
+      return res.status(200).json({ status: 'ready' });
+    } catch (error) {
+      // Log only the PostgreSQL/network error code and error class. Never log
+      // connection strings, passwords, SQL, tokens, or raw upstream responses.
+      const code = typeof error?.code === 'string' ? error.code : 'no-code';
+      const errorType = typeof error?.name === 'string' ? error.name : 'Error';
+      console.error(`[CoinNova DNV] Readiness check failed: ${errorType} (${code})`);
       return res.status(503).json({ status: 'not_ready' });
     }
   });

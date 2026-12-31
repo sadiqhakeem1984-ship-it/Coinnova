@@ -18,6 +18,16 @@ CoinNova is an experimental, non-custodial wallet prototype. It is not audited a
 - **Live use is not enabled yet.** The Supabase migration must be applied, trusted Render environment variables and exact allowed origins configured, and two-member end-to-end transfers verified before the shared wallet can be used.
 - DNV means Demo No Value. Balances and transfers are internal simulations, not Tether USDT or public blockchain transactions; they cannot be deposited, withdrawn, redeemed or exchanged.
 
+### Live two-member DNV verification (after deployment)
+Use two dedicated test-only Supabase accounts with email confirmation completed. Do not use personal accounts. Configure these values only in a trusted local shell (never commit them or paste passwords into chat):
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY` (public anon/publishable key)
+- `COINNOVA_DNV_API_URL` (deployed Render API URL)
+- `COINNOVA_E2E_MEMBER_A_EMAIL` and `COINNOVA_E2E_MEMBER_A_PASSWORD`
+- `COINNOVA_E2E_MEMBER_B_EMAIL` and `COINNOVA_E2E_MEMBER_B_PASSWORD`
+
+Run `npm run test:dnv-e2e`. The script signs in both members, loads/creates their wallets, sends exactly 0.01 simulated DNV over DNV-TRC20, and verifies the sender debit, recipient credit, and recipient history. Each run intentionally makes another 0.01 DNV test transfer. It never creates a public blockchain transaction and does not print access tokens or passwords.
+
 ## Not yet enabled
 - BTC Signet and TRX Nile sending, fee estimation and transaction signing.
 - USDT ERC-20, TRC-20 and BEP-20 balances/transfers. These remain disabled until test-token contracts are explicitly verified and end-to-end tests pass.

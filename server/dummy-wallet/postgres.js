@@ -12,14 +12,29 @@ function readPostgresConfig(env = process.env) {
   if (!Number.isInteger(idleTimeoutMillis) || idleTimeoutMillis < 1000 || idleTimeoutMillis > 300000) {
     throw new Error('PGPOOL_IDLE_TIMEOUT_MS must be from 1000 to 300000.');
   }
+
+  // node-postgres lets URL SSL parameters replace the explicit ssl object.
+  // Remove those URL parameters so the verified TLS policy and optional CA
+  // below cannot be silently overridden by sslmode/sslrootcert in DATABASE_URL.
+  for (const key of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey']) parsed.searchParams.delete(key);
+  const safeConnectionString = parsed.toString();
+  const ca = typeof env.PGSSL_CA_CERT === 'string' ? env.PGSSL_CA_CERT.trim() : '';
+  if (ca && !ca.includes('-----BEGIN CERTIFICATE-----')) {
+    throw new Error('PGSSL_CA_CERT must contain a PEM-encoded CA certificate.');
+  }
+
   return {
-    connectionString,
+    connectionString: safeConnectionString,
     max,
     idleTimeoutMillis,
     connectionTimeoutMillis: 10000,
-    // TLS verification is on by default. Disable only for an explicitly local,
-    // non-production PostgreSQL instance.
-    ssl: env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
+    // TLS verification stays enabled. PGSSL_CA_CERT is the trusted Supabase
+    // root CA PEM supplied by the operator, never a certificate from a browser
+    // warning or an unverified source.
+    ssl: env.PGSSL === 'disable' ? false : {
+      rejectUnauthorized: true,
+      ...(ca ? { ca } : {})
+    },
     application_name: 'coinnova-dnv-wallet'
   };
 }

@@ -9,7 +9,6 @@
 </head>
 <body><main>
 <header class="top"><div class="brand">◈ CoinNova</div><span class="pill">COINNOVA DNV</span></header>
-<div class="notice"><strong>DNV · DEMO NO VALUE.</strong> All balances and transfers are simulated for learning. DNV is not Tether USDT or a public blockchain asset. It cannot be deposited, withdrawn, redeemed or exchanged. Network labels are simulations only.</div>
 <section id="configWarning" class="card">
 <strong>Wallet connection setup required</strong>
 <p class="muted">The public Supabase project URL, public anon key and deployed CoinNova API URL must be configured in <code>dummy-wallet-config.js</code>. Never put a database password or Supabase service-role key in this file.</p>
@@ -20,6 +19,16 @@
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Your account password">
 <div class="actions"><button id="signIn">Sign In</button><button id="signUp" class="secondary">Create Account</button></div>
 <p id="authStatus" class="muted status" role="status"></p>
+<div class="actions"><button id="forgotPassword" class="secondary" type="button">Forgot Password?</button></div>
+</section>
+<section id="resetCard" class="card hidden">
+<h2 style="margin:0 0 8px">Reset CoinNova password</h2>
+<p class="muted">Choose a new password to recover your account.</p>
+<label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+<label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter the new password again">
+<div class="actions"><button id="updatePassword">Update Password</button></div>
+<p id="resetStatus" class="muted status" role="status"></p>
+
 </section>
 <section id="walletPanel" class="hidden">
 <section class="card">
@@ -38,7 +47,7 @@
 </section>
 <section class="card"><div class="row"><h2 style="margin:0">Practice transaction history</h2><span class="pill">LEDGER</span></div><div id="history" class="history"><p class="muted">Loading…</p></div></section>
 </section>
-<footer>CoinNova DNV © 2026 · DNV = Demo No Value · Simulated learning tool only</footer>
+<footer>CoinNova DNV © 2026 · Simulated learning and gaming tool only</footer>
 </main>
 <script src="./dummy-wallet-config.js"></script><script src="./dummy-wallet-auth.js"></script>
 </body></html>

@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Check wallet JavaScript syntax
-        run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs && node --check dummy-wallet-auth.js
+        run: cp wallet.js /tmp/wallet.mjs && node --check /tmp/wallet.mjs && node --check dummy-wallet-auth.js && node --check scripts/dnv-two-member-e2e.js
       - name: Check recovery service JavaScript syntax
         run: node --check server/recovery/service.js
       - name: Check referral service JavaScript syntax
@@ -28,7 +28,7 @@ jobs:
       - name: Check PostgreSQL, Supabase auth and bootstrap JavaScript syntax
         run: node --check server/dummy-wallet/postgres.js && node --check server/dummy-wallet/migrate.js && node --check server/dummy-wallet/supabase-auth.js && node --check server/dummy-wallet/bootstrap.js
       - name: Test Supabase auth, origin protection and migration security
-        run: node --test test/dummy-wallet-supabase-auth.test.js test/dummy-wallet-bootstrap.test.js test/dummy-wallet-supabase-migration.test.js
+        run: node --test test/dummy-wallet-supabase-auth.test.js test/dummy-wallet-bootstrap.test.js test/dummy-wallet-supabase-migration.test.js test/dummy-wallet-hardening.test.js
       - name: Check Supabase migration security invariants
         run: node --test test/dummy-wallet-supabase-migration.test.js
       - name: Run wallet backend policy tests

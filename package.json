@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node server/dummy-wallet/server.js",
-    "db:migrate:dummy": "node server/dummy-wallet/migrate.js"
+    "db:migrate:dummy": "node server/dummy-wallet/migrate.js",
+    "test:dnv-e2e": "node scripts/dnv-two-member-e2e.js"
   },
   "engines": {
     "node": ">=22"

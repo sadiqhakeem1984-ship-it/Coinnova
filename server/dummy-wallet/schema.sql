@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS dummy_wallet_accounts (
 
 CREATE TABLE IF NOT EXISTS dummy_wallet_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  idempotency_key TEXT NOT NULL UNIQUE,
+  actor_user_id TEXT,
+  idempotency_key TEXT NOT NULL,
   sender_user_id TEXT REFERENCES dummy_wallet_accounts(user_id),
   receiver_user_id TEXT NOT NULL REFERENCES dummy_wallet_accounts(user_id),
   amount_minor NUMERIC(30,0) NOT NULL CHECK (amount_minor > 0),
@@ -21,6 +22,26 @@ CREATE TABLE IF NOT EXISTS dummy_wallet_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (sender_user_id IS NULL OR sender_user_id <> receiver_user_id)
 );
+
+-- Safe to run against both a fresh database and the earlier draft schema.
+ALTER TABLE dummy_wallet_transactions
+  ADD COLUMN IF NOT EXISTS actor_user_id TEXT;
+
+UPDATE dummy_wallet_transactions
+SET actor_user_id = CASE
+  WHEN transaction_type = 'welcome_bonus' THEN receiver_user_id
+  ELSE COALESCE(sender_user_id, receiver_user_id)
+END
+WHERE actor_user_id IS NULL;
+
+ALTER TABLE dummy_wallet_transactions
+  ALTER COLUMN actor_user_id SET NOT NULL;
+
+ALTER TABLE dummy_wallet_transactions
+  DROP CONSTRAINT IF EXISTS dummy_wallet_transactions_idempotency_key_key;
+
+CREATE UNIQUE INDEX IF NOT EXISTS dummy_wallet_transactions_actor_idempotency_uidx
+  ON dummy_wallet_transactions(actor_user_id, idempotency_key);
 
 CREATE INDEX IF NOT EXISTS dummy_wallet_tx_receiver_idx
   ON dummy_wallet_transactions(receiver_user_id, created_at DESC);

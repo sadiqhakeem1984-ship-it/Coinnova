@@ -52,8 +52,8 @@ function createDummyWalletService({ pool, isAdmin = async () => false }) {
       await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor-$2 WHERE user_id=$1',[MASTER_USER_ID,WELCOME_BONUS_MINOR.toString()]);
       await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor+$2,welcome_bonus_claimed=TRUE WHERE user_id=$1',[userId,WELCOME_BONUS_MINOR.toString()]);
       await client.query(
-        "INSERT INTO dummy_wallet_transactions(idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,$2,$3,$4,'welcome_bonus','DEMO-ERC20')",
-        ['welcome:'+userId,MASTER_USER_ID,userId,WELCOME_BONUS_MINOR.toString()]
+        "INSERT INTO dummy_wallet_transactions(actor_user_id,idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,$2,$3,$4,$5,'welcome_bonus','DEMO-ERC20')",
+        [userId,'welcome:'+userId,MASTER_USER_ID,userId,WELCOME_BONUS_MINOR.toString()]
       );
       await client.query("INSERT INTO dummy_wallet_audit_log(actor_user_id,action,details) VALUES($1,'welcome_bonus_credited',jsonb_build_object('amount','50.00','walletId',$2))",[userId,walletId]);
       return publicAccount({...created.rows[0],balance_minor:WELCOME_BONUS_MINOR.toString(),welcome_bonus_claimed:true});
@@ -73,23 +73,33 @@ function createDummyWalletService({ pool, isAdmin = async () => false }) {
     if (fromUserId!==actorUserId && fromUserId!==MASTER_USER_ID) throw new Error('An administrator may distribute only from the master demo wallet.');
     if (fromUserId===MASTER_USER_ID && !admin) throw new Error('Master wallet access denied.');
     return transaction(async client=>{
-      const prior=await client.query('SELECT id,amount_minor,transaction_type FROM dummy_wallet_transactions WHERE idempotency_key=$1',[idempotencyKey]);
+      // Serialize retries for the same actor/request before checking the ledger.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[actorUserId,idempotencyKey]);
+      const prior=await client.query('SELECT id,amount_minor,transaction_type FROM dummy_wallet_transactions WHERE actor_user_id=$1 AND idempotency_key=$2',[actorUserId,idempotencyKey]);
       if(prior.rowCount) return {duplicate:true,transactionId:prior.rows[0].id};
-      const recipient=await client.query('SELECT user_id,wallet_id FROM dummy_wallet_accounts WHERE wallet_id=$1 FOR UPDATE',[toWalletId.trim().toUpperCase()]);
+      const recipient=await client.query('SELECT user_id,wallet_id FROM dummy_wallet_accounts WHERE wallet_id=$1',[toWalletId.trim().toUpperCase()]);
       if(!recipient.rowCount) throw new Error('Recipient demo Wallet ID was not found.');
       const receiverId=recipient.rows[0].user_id;
       if(receiverId===fromUserId) throw new Error('You cannot send Dummy USDT to the same wallet.');
-      const sender=await client.query('SELECT user_id,wallet_id,balance_minor FROM dummy_wallet_accounts WHERE user_id=$1 FOR UPDATE',[fromUserId]);
-      if(!sender.rowCount) throw new Error('Sender wallet not found.');
-      if(sender.rows[0].role==='master' && !admin) throw new Error('Master wallet access denied.');
-      const balance=BigInt(sender.rows[0].balance_minor);
+      // Lock sender and recipient together in deterministic database order.
+      // This prevents opposite-direction transfers from deadlocking.
+      const locked=await client.query(
+        'SELECT user_id,wallet_id,role,balance_minor FROM dummy_wallet_accounts WHERE user_id = ANY($1::text[]) ORDER BY user_id FOR UPDATE',
+        [[...new Set([fromUserId,receiverId])].sort()]
+      );
+      const accounts=new Map(locked.rows.map(row=>[row.user_id,row]));
+      const sender=accounts.get(fromUserId), receiver=accounts.get(receiverId);
+      if(!sender) throw new Error('Sender wallet not found.');
+      if(!receiver) throw new Error('Recipient demo wallet not found.');
+      if(sender.role==='master' && !admin) throw new Error('Master wallet access denied.');
+      const balance=BigInt(sender.balance_minor);
       if(balance<amountMinor) throw new Error('Insufficient Dummy USDT balance.');
       await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor-$2 WHERE user_id=$1',[fromUserId,amountMinor.toString()]);
       await client.query('UPDATE dummy_wallet_accounts SET balance_minor=balance_minor+$2 WHERE user_id=$1',[receiverId,amountMinor.toString()]);
-      const type=sender.rows[0].role==='master'?'admin_distribution':'member_transfer';
+      const type=sender.role==='master'?'admin_distribution':'member_transfer';
       const inserted=await client.query(
-        'INSERT INTO dummy_wallet_transactions(idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
-        [idempotencyKey,fromUserId,receiverId,amountMinor.toString(),type,selectedNetwork]
+        'INSERT INTO dummy_wallet_transactions(actor_user_id,idempotency_key,sender_user_id,receiver_user_id,amount_minor,transaction_type,network_label) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+        [actorUserId,idempotencyKey,fromUserId,receiverId,amountMinor.toString(),type,selectedNetwork]
       );
       await client.query('INSERT INTO dummy_wallet_audit_log(actor_user_id,action,details) VALUES($1,$2,jsonb_build_object(\'amount\',$3,\'network\',$4,\'transactionId\',$5))',
         [actorUserId,type,formatUsdtAmount(amountMinor),selectedNetwork,inserted.rows[0].id]);
